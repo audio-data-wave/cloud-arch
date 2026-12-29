@@ -1,0 +1,28 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "docker:pinDigests"],
+  "enabledManagers": ["dockerfile", "custom.regex"],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Update tools installed with 'cargo install <crate>@<version>' in Dockerfiles",
+      "managerFilePatterns": ["/(^|/)Dockerfile[^/]*$/"],
+      "matchStrings": ["cargo install (?<depName>[a-zA-Z0-9_-]+)@(?<currentValue>[0-9][^\\s]*)"],
+      "datasourceTemplate": "crate",
+      "versioningTemplate": "semver"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Keep the Debian and Alpine Dockerfiles in sync: one PR for all Dockerfile updates",
+      "matchManagers": ["dockerfile", "custom.regex"],
+      "groupName": "dockerfile versions"
+    },
+    {
+      "description": "Dated Debian tags (trixie-20261218-slim): update the date, never the Debian release",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["debian"],
+      "versioning": "regex:^(?<compatibility>[a-z]+)-(?<patch>\\d{8})-slim$"
+    }
+  ]
+}
