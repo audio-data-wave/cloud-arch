@@ -1,0 +1,43 @@
+# Single source of truth for the images that CI builds and pushes to GHCR.
+# To publish a new service, add it here. The workflow needs no change.
+# See docs/decisions/adr-008-ci-service-discovery.md
+#
+# The service name must equal the last part of the image name: CI relies on it.
+# Keep `build` in sync with docker-compose.yml.
+
+services:
+  audio-gateway:
+    image: ${IMAGE_REGISTRY_URL:?}/audio-gateway:${IMAGE_TAG:?}
+    build:
+      context: ./audio-gateway
+      args:
+        CARGO_BUILD_JOBS: 2
+        CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 2
+
+  core-backend:
+    image: ${IMAGE_REGISTRY_URL:?}/core-backend:${IMAGE_TAG:?}
+    build:
+      context: ./core-backend
+      args:
+        CARGO_BUILD_JOBS: 2
+        CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 2
+
+  audio-disk-saver:
+    image: ${IMAGE_REGISTRY_URL:?}/audio-disk-saver:${IMAGE_TAG:?}
+    build:
+      context: ./audio-disk-saver
+      args:
+        CARGO_BUILD_JOBS: 2
+        CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 2
+
+  hls-server:
+    image: ${IMAGE_REGISTRY_URL:?}/hls-server:${IMAGE_TAG:?}
+    build:
+      context: ./hls-server
+      args:
+        CARGO_BUILD_JOBS: 2
+        CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 2
+
+  frontend:
+    image: ${IMAGE_REGISTRY_URL:?}/frontend:${IMAGE_TAG:?}
+    build: ./frontend
