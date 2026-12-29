@@ -1,0 +1,3 @@
+[submodule "simulate-real-streamers"]
+	path = simulate-real-streamers
+	url = git@github.com:audio-data-wave/simulate-real-streamers.git
