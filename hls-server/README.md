@@ -272,7 +272,8 @@ Follows `ARCHITECTURE.md` #03 and `CODYNG_STYLE.md`:
 ```text
 hls-server/
 ├── Cargo.toml
-├── Dockerfile
+├── Dockerfile.alpine
+├── Dockerfile.debian
 ├── README.md
 └── src/
     ├── main.rs              # Tracing, env config, DB & S3 clients, Swagger UI, graceful shutdown

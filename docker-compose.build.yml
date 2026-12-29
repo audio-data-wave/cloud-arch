@@ -4,36 +4,43 @@
 #
 # The service name must equal the last part of the image name: CI relies on it.
 # Keep `build` in sync with docker-compose.yml.
+#
+# DISTRO is `debian` or `alpine`. It selects both the Dockerfile and the tag suffix of the Rust services.
+# CI renders this file once per distro. See docs/decisions/adr-009-image-per-distro.md
 
 services:
   audio-gateway:
-    image: ${IMAGE_REGISTRY_URL:?}/audio-gateway:${IMAGE_TAG:?}
+    image: ${IMAGE_REGISTRY_URL:?}/audio-gateway:${IMAGE_TAG:?}-${DISTRO:?}
     build:
       context: ./audio-gateway
+      dockerfile: Dockerfile.${DISTRO:?}
       args:
         CARGO_BUILD_JOBS: 2
         CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 2
 
   core-backend:
-    image: ${IMAGE_REGISTRY_URL:?}/core-backend:${IMAGE_TAG:?}
+    image: ${IMAGE_REGISTRY_URL:?}/core-backend:${IMAGE_TAG:?}-${DISTRO:?}
     build:
       context: ./core-backend
+      dockerfile: Dockerfile.${DISTRO:?}
       args:
         CARGO_BUILD_JOBS: 2
         CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 2
 
   audio-disk-saver:
-    image: ${IMAGE_REGISTRY_URL:?}/audio-disk-saver:${IMAGE_TAG:?}
+    image: ${IMAGE_REGISTRY_URL:?}/audio-disk-saver:${IMAGE_TAG:?}-${DISTRO:?}
     build:
       context: ./audio-disk-saver
+      dockerfile: Dockerfile.${DISTRO:?}
       args:
         CARGO_BUILD_JOBS: 2
         CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 2
 
   hls-server:
-    image: ${IMAGE_REGISTRY_URL:?}/hls-server:${IMAGE_TAG:?}
+    image: ${IMAGE_REGISTRY_URL:?}/hls-server:${IMAGE_TAG:?}-${DISTRO:?}
     build:
       context: ./hls-server
+      dockerfile: Dockerfile.${DISTRO:?}
       args:
         CARGO_BUILD_JOBS: 2
         CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 2

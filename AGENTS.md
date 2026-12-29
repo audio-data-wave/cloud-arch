@@ -93,14 +93,17 @@ export CARGO_TARGET_DIR="./target"
 
 ## New Rust services
 
-- Base the `Dockerfile` of every new Rust microservice on `Dockerfile.template-rs` at the repository
-  root. It is the Dockerfile template for Rust services.
-- Reading that one file is allowed even when it is outside the working folder. This does not allow
+- Every Rust microservice has two Dockerfiles, one per base distro. Create them from the templates at
+  the repository root:
+  - `Dockerfile.template-rs.debian` -> `<service>/Dockerfile.debian`
+  - `Dockerfile.template-rs.alpine` -> `<service>/Dockerfile.alpine`
+- Reading those two files is allowed even when they are outside the working folder. This does not allow
   reading or listing anything else outside the working folder.
-- Copy it to `<service>/Dockerfile`. Don't edit the template unless the developer asks.
-- In the copy, replace every `<CHANGE_EXEC_NAME>` with the binary name, and set `EXPOSE` to the port
+- Don't edit the templates unless the developer asks.
+- Apply every later change to both Dockerfiles of a service.
+- In the copies, replace every `<CHANGE_EXEC_NAME>` with the binary name, and set `EXPOSE` to the port
   the service listens on (`8082` is only a placeholder).
-- `CARGO_BUILD_JOBS` and `CARGO_PROFILE_RELEASE_CODEGEN_UNITS` default to `2` in the Dockerfile. Keep
+- `CARGO_BUILD_JOBS` and `CARGO_PROFILE_RELEASE_CODEGEN_UNITS` default to `2` in the Dockerfiles. Keep
   those defaults, and pass both under `build.args` in the service's `docker-compose.yml` entry.
 
 

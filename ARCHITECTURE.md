@@ -113,7 +113,8 @@ Standard Rust service layout:
 <service>/
 ├── Cargo.lock
 ├── Cargo.toml
-├── Dockerfile
+├── Dockerfile.alpine
+├── Dockerfile.debian
 ├── docs/                    # REST API documentation (Swagger, Markdown)
 ├── scripts -> ../scripts    # Script to convert Swagger JSON to Markdown
 └── src/
@@ -131,8 +132,8 @@ Standard Rust service layout:
         └── vault_utils.rs
 ```
 
-Standard Rust service layout. Create each new service's `Dockerfile` from
-`Dockerfile.template-rs` at the repository root (see "New Rust services" in the root `AGENTS.md`):
+Standard Rust service layout. Create each new service's Dockerfiles from
+`Dockerfile.template-rs.debian` and `Dockerfile.template-rs.alpine` at the repository root (see "New Rust services" in the root `AGENTS.md`):
 
 
 
