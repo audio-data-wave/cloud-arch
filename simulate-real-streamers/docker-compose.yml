@@ -41,7 +41,11 @@ services:
 
   orchestrator:
     image: ${IMAGE_REGISTRY_URL}/sim-opus/orchestrator:dev
-    build: ./orchestrator
+    build:
+      context: ./orchestrator
+      args:
+        CARGO_BUILD_JOBS: 2
+        CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 2
     ports:
       - "3002:3002"
     environment:

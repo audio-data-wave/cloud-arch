@@ -1,15 +1,16 @@
 # STAGE 1: BASE (chef)
-FROM rust:1.94-bookworm AS chef
+FROM rust:1.100.1-trixie@sha256:d8efef4176c256ac3b3a94cb964ce570e37906df5a818b4e8a0993a886b5932f AS chef
 
+# Values are set in docker-compose.yml (build.args)
+ARG CARGO_BUILD_JOBS=2
+ARG CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2
+
+# cmake: builds the bundled librdkafka (rdkafka `cmake-build` feature)
 RUN apt-get update && apt-get install -y \
-    build-essential \
-    pkg-config \
-    libssl-dev \
     cmake \
-    perl \
     && rm -rf /var/lib/apt/lists/*
 
-RUN cargo install cargo-chef
+RUN cargo install cargo-chef@0.1.79 --locked
 
 WORKDIR /app
 
@@ -37,7 +38,6 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 COPY Cargo.toml Cargo.lock ./
 COPY src ./src
 
-
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/app/target \
     cargo build --release && \
@@ -45,17 +45,16 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 
 
 # 5. RUNTIME (on glibc)
-FROM debian:bookworm-slim
+FROM debian:trixie-20261218-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
 RUN apt-get update && apt-get install -y \
     ca-certificates \
     curl \
-    libssl3 \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
 
 COPY --from=builder /app/audio-gateway .
 
-EXPOSE 4444
+EXPOSE 4003
 CMD ["./audio-gateway"]

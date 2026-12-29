@@ -1,7 +1,11 @@
 # STAGE 1: BASE (chef)
-FROM rust:1.94-bookworm AS chef
+FROM rust:1.100.1-trixie@sha256:d8efef4176c256ac3b3a94cb964ce570e37906df5a818b4e8a0993a886b5932f AS chef
 
-RUN cargo install cargo-chef
+# Values are set in docker-compose.yml (build.args)
+ARG CARGO_BUILD_JOBS=2
+ARG CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2
+
+RUN cargo install cargo-chef@0.1.79 --locked
 
 WORKDIR /app
 
@@ -38,7 +42,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 
 
 # 5. RUNTIME (on glibc)
-FROM debian:bookworm-slim
+FROM debian:trixie-20261218-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
 RUN apt-get update && apt-get install -y \
     ca-certificates \
@@ -49,5 +53,5 @@ WORKDIR /app
 
 COPY --from=builder /app/core-backend .
 
-EXPOSE 8080
+EXPOSE 4004
 CMD ["./core-backend"]

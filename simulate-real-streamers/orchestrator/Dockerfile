@@ -1,17 +1,11 @@
-# 1. BASE (chef)
-FROM rust:1.99.0-bookworm AS chef
+# STAGE 1: BASE (chef)
+FROM rust:1.100.1-trixie@sha256:d8efef4176c256ac3b3a94cb964ce570e37906df5a818b4e8a0993a886b5932f AS chef
 
-RUN apt-get update && apt-get install -y \
-    build-essential \
-    pkg-config \
-    libssl-dev \
-    cmake \
-    perl \
-    curl \
-    ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+# Values are set in docker-compose.yml (build.args)
+ARG CARGO_BUILD_JOBS=2
+ARG CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2
 
-RUN cargo install cargo-chef
+RUN cargo install cargo-chef@0.1.79 --locked
 
 WORKDIR /app
 
@@ -20,8 +14,8 @@ WORKDIR /app
 FROM chef AS planner
 
 COPY Cargo.toml Cargo.lock ./
-COPY migrations ./migrations
 COPY src ./src
+COPY migrations ./migrations
 
 RUN cargo chef prepare --recipe-path recipe.json
 
@@ -38,8 +32,8 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 
 # 4. FINAL BUILD
 COPY Cargo.toml Cargo.lock ./
-COPY migrations ./migrations
 COPY src ./src
+COPY migrations ./migrations
 
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/app/target \
@@ -48,11 +42,10 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 
 
 # 5. RUNTIME (on glibc)
-FROM debian:bookworm-slim
+FROM debian:trixie-20261218-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
 RUN apt-get update && apt-get install -y \
     ca-certificates \
-    libssl3 \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
@@ -60,4 +53,5 @@ WORKDIR /app
 
 COPY --from=builder /app/orchestrator .
 
+EXPOSE 3002
 CMD ["./orchestrator"]

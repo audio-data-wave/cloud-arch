@@ -131,6 +131,11 @@ Standard Rust service layout:
         └── vault_utils.rs
 ```
 
+Standard Rust service layout. Create each new service's `Dockerfile` from
+`Dockerfile.template-rs` at the repository root (see "New Rust services" in the root `AGENTS.md`):
+
+
+
 ## 04 Data Flow
 
 1. Streamer sends 1-second Opus/WebM audio packets over WebSocket.

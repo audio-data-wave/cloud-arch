@@ -115,7 +115,11 @@ services:
 
   audio-gateway:
     image: audio-gateway:latest
-    build: ./audio-gateway
+    build:
+      context: ./audio-gateway
+      args:
+        CARGO_BUILD_JOBS: 2
+        CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 2
     depends_on:
       kafka:
         condition: service_healthy
@@ -137,7 +141,11 @@ services:
 
   core-backend:
     image: core-backend:latest
-    build: ./core-backend
+    build:
+      context: ./core-backend
+      args:
+        CARGO_BUILD_JOBS: 2
+        CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 2
     depends_on:
       postgres:
         condition: service_healthy
@@ -159,7 +167,11 @@ services:
 
   audio-disk-saver:
     image: audio-disk-saver:latest
-    build: ./audio-disk-saver
+    build:
+      context: ./audio-disk-saver
+      args:
+        CARGO_BUILD_JOBS: 2
+        CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 2
     depends_on:
       kafka:
         condition: service_healthy
@@ -193,7 +205,11 @@ services:
 
   hls-server:
     image: hls-server:latest
-    build: ./hls-server
+    build:
+      context: ./hls-server
+      args:
+        CARGO_BUILD_JOBS: 2
+        CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 2
     depends_on:
       postgres:
         condition: service_healthy

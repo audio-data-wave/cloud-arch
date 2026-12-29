@@ -1,7 +1,11 @@
 services:
   sim-opus-streamer:
     image: sim-opus-audio-streamer
-    build: ./streamer
+    build:
+      context: ./streamer
+      args:
+        CARGO_BUILD_JOBS: 2
+        CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 2
     environment:
       STREAMER_ID: "00000000-0000-0000-0000-000000000000"
       # Allowed values: 8000, 12000, 16000, 24000, 48000
