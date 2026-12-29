@@ -47,9 +47,15 @@ RUN apt-get update && apt-get install -y \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
+RUN groupadd -g 10001 app && \
+    useradd -M -u 10001 -g app -s /usr/sbin/nologin app
+
 WORKDIR /app
 
 COPY --from=builder /app/hls-server .
+
+# Numeric UID: Kubernetes runAsNonRoot cannot verify a user name
+USER 10001:10001
 
 EXPOSE 4005
 CMD ["./hls-server"]
