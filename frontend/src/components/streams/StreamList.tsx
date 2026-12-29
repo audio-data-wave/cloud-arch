@@ -1,7 +1,7 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useState } from 'react';
 import type { SegmentSummary, StreamInfo } from '../../api/types';
-import type { StreamStatus } from '../../lib/timeline';
+import type { StreamStatus } from '../../utils/timeline';
 import { Card, CardHead } from '../ui/Card';
 import { Input } from '../ui/Input';
 import { EmptyState, ErrorState, Skeleton } from '../ui/States';

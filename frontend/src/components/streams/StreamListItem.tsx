@@ -1,8 +1,8 @@
 import { Link } from '@tanstack/react-router';
 import type { SegmentSummary, StreamInfo } from '../../api/types';
 import { RECENT_WINDOW_MS, SEG_MS } from '../../config';
-import { fmtAgo } from '../../lib/time';
-import { slotOf, type StreamStatus } from '../../lib/timeline';
+import { fmtAgo } from '../../utils/time';
+import { slotOf, type StreamStatus } from '../../utils/timeline';
 import { BarCanvas } from '../charts/BarCanvas';
 import { LiveDot } from '../ui/Badge';
 import { cx } from '../ui/cx';

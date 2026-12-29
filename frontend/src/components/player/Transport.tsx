@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { fmtAgo, fmtDate, fmtTime, fromLocalInput, toLocalInput } from '../../lib/time';
+import { fmtAgo, fmtDate, fmtTime, fromLocalInput, toLocalInput } from '../../utils/time';
 import { Button } from '../ui/Button';
 import { cx } from '../ui/cx';
 import { PauseIcon, PlayIcon } from '../ui/icons';

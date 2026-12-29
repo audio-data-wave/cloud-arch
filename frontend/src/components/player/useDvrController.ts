@@ -5,7 +5,7 @@ import { DEFAULT_WINDOW_MIN, MAX_DVR_RANGE_S, SEG_MS, SEG_S } from '../../config
 import { useStreamStatus } from '../../hooks/queries';
 import { useAudioAnalysis } from '../../hooks/useAudioAnalysis';
 import { useHlsPlayer } from '../../hooks/useHlsPlayer';
-import { clamp } from '../../lib/time';
+import { clamp } from '../../utils/time';
 import { rmsStore } from '../../state/rmsStore';
 import { useToast } from '../ui/Toast';
 

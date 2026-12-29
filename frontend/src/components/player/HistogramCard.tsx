@@ -1,6 +1,6 @@
 import type { SegmentSummary } from '../../api/types';
 import { RMS_FLOOR_DB, WINDOW_OPTIONS_MIN } from '../../config';
-import { fmtDuration } from '../../lib/time';
+import { fmtDuration } from '../../utils/time';
 import { rmsStore } from '../../state/rmsStore';
 import { SegmentHistogram } from '../charts/SegmentHistogram';
 import { Button } from '../ui/Button';
