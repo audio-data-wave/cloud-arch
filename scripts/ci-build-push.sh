@@ -22,11 +22,8 @@ git fetch --quiet origin main
 git merge-base --is-ancestor HEAD origin/main || die "HEAD is not pushed to origin/main"
 
 [[ -f .env ]] || die "missing .env at the project root"
-# Read the single key instead of sourcing the file, which would execute it as shell code.
-IMAGE_REGISTRY=$(sed -nE 's/^[[:space:]]*IMAGE_REGISTRY=//p' .env | tail -n 1 |
-    sed -E "s/(^|[[:space:]]+)#.*$//; s/[[:space:]]+$//; s/^(['\"])(.*)\1$/\2/")
-[[ -n "$IMAGE_REGISTRY" ]] || die "IMAGE_REGISTRY is not set in .env"
-export IMAGE_REGISTRY
+IMAGE_TAG=check DISTRO=debian docker compose -f docker-compose.build.yml config --quiet ||
+    die "set IMAGE_REGISTRY_URL and IMAGE_SOURCE_URL in .env"
 
 IMAGE_TAG=$(git rev-parse HEAD)
 export IMAGE_TAG

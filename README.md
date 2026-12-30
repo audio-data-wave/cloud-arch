@@ -41,7 +41,8 @@ Each Rust service is published in two variants:
 
 Set in `.env`:
 
-- `IMAGE_REGISTRY`: `ghcr.io/audio-data-wave/cloud-arch`
+- `IMAGE_REGISTRY_URL`: `ghcr.io/audio-data-wave/cloud-arch`
+- `IMAGE_SOURCE_URL`: `https://github.com/audio-data-wave/cloud-arch`
 - `IMAGE_TAG`: full git commit hash (`git rev-parse HEAD`)
 - `DISTRO`: `debian` / `alpine`
 
