@@ -2,6 +2,7 @@ mod models;
 mod packet;
 mod remux;
 mod storage;
+mod utils;
 mod window;
 
 use std::{
@@ -16,7 +17,6 @@ use rdkafka::{
     config::ClientConfig,
     consumer::{CommitMode, Consumer, StreamConsumer},
 };
-use sea_orm::Database;
 use tracing::{error, info, warn};
 use uuid::Uuid;
 use std::sync::LazyLock;
@@ -25,6 +25,9 @@ use crate::{
     packet::PacketHeader,
     remux::{OpusPacket, build_init_segment, build_media_segment, demux_webm_opus, total_duration_ms},
     storage::{S3Store, SegmentIndex, StreamSeqState},
+    utils::{
+        db_utils::connect_db, kafka_utils::connect_kafka_consumer, s3_utils::connect_s3,
+    },
     window::{ClosedWindow, WindowManager},
 };
 
@@ -243,9 +246,7 @@ async fn main() {
 
     let cfg = Config::from_env();
 
-    let db = Database::connect(&cfg.database_url)
-        .await
-        .expect("failed to connect to postgres");
+    let db = connect_db(&cfg.database_url).await;
     let s3 = S3Store::new(
         &cfg.s3_endpoint,
         cfg.s3_bucket.clone(),
@@ -253,17 +254,14 @@ async fn main() {
         &cfg.s3_secret_key,
         &cfg.s3_region,
     );
-    s3.ensure_bucket()
-        .await
-        .expect("failed to ensure S3 bucket exists");
+    connect_s3(&s3).await;
 
-    let consumer: StreamConsumer = ClientConfig::new()
-        .set("bootstrap.servers", &cfg.kafka_brokers)
+    let mut consumer_config = ClientConfig::new();
+    consumer_config
         .set("group.id", &cfg.kafka_group_id)
         .set("enable.auto.commit", "false")
-        .set("auto.offset.reset", "earliest")
-        .create()
-        .expect("failed to create Kafka consumer");
+        .set("auto.offset.reset", "earliest");
+    let consumer = connect_kafka_consumer(&cfg.kafka_brokers, consumer_config).await;
     consumer
         .subscribe(&[&cfg.kafka_topic])
         .expect("failed to subscribe to Kafka topic");

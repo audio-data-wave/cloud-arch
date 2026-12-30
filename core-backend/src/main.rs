@@ -2,7 +2,7 @@ use std::{net::SocketAddr, sync::Arc};
 
 use axum::{Json, Router, http::StatusCode, response::IntoResponse, routing::{get, post}};
 use serde::Serialize;
-use sea_orm::{ConnectionTrait, Database, DatabaseConnection};
+use sea_orm::{ConnectionTrait, DatabaseConnection};
 use tracing::info;
 use utoipa::{OpenApi, ToResponse, ToSchema};
 use utoipa_swagger_ui::{Config, SwaggerUi};
@@ -13,7 +13,7 @@ pub mod endpoints;
 pub mod models;
 pub mod utils;
 
-use utils::db_utils::PageSize;
+use utils::db_utils::{PageSize, connect_db};
 
 use endpoints::streamers::{
     create::{__path_create_streamer, create_streamer},
@@ -88,9 +88,7 @@ async fn main() {
 
 
     let database_url = get_env_var(ENV_DATABASE_URL);
-    let db = Database::connect(&database_url)
-        .await
-        .expect("failed to connect to postgres");
+    let db = connect_db(&database_url).await;
 
     db.execute_unprepared(INIT_MIGRATION_SQL)
         .await
