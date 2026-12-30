@@ -6,8 +6,9 @@ ARG CARGO_BUILD_JOBS=2
 ARG CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2
 
 # curl: the utoipa-swagger-ui build script downloads Swagger UI with it
+# Exact versions: Alpine deletes superseded packages, so a failure here means the pin needs an update
 RUN apk add --no-cache \
-    curl
+    curl=8.24.0-r0
 
 RUN cargo install cargo-chef@0.1.79 --locked
 
@@ -49,9 +50,10 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 # 5. RUNTIME (on musl)
 FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 
+# Exact versions: Alpine deletes superseded packages, so a failure here means the pin needs an update
 RUN apk add --no-cache \
-    ca-certificates \
-    curl
+    ca-certificates=20261020-r0 \
+    curl=8.24.0-r0
 
 RUN addgroup -g 10001 app && \
     adduser -D -H -u 10001 -G app -s /sbin/nologin app

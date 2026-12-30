@@ -6,7 +6,11 @@ ARG CARGO_BUILD_JOBS=2
 ARG CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2
 
 # cmake: builds the bundled librdkafka (rdkafka `cmake-build` feature)
-RUN apt-get update && apt-get install -y \
+# Debian snapshot archive: package versions are frozen at the date recorded in the base image
+RUN sed -i -e '/^URIs:/d' -e 's|^# http://snapshot|URIs: http://snapshot|' \
+        /etc/apt/sources.list.d/debian.sources && \
+    apt-get -o Acquire::Check-Valid-Until=false update && \
+    apt-get install -y --no-install-recommends \
     cmake \
     && rm -rf /var/lib/apt/lists/*
 
@@ -47,7 +51,11 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
 # 5. RUNTIME (on glibc)
 FROM debian:trixie-20261218-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
-RUN apt-get update && apt-get install -y \
+# Debian snapshot archive: package versions are frozen at the date recorded in the base image
+RUN sed -i -e '/^URIs:/d' -e 's|^# http://snapshot|URIs: http://snapshot|' \
+        /etc/apt/sources.list.d/debian.sources && \
+    apt-get -o Acquire::Check-Valid-Until=false update && \
+    apt-get install -y --no-install-recommends \
     ca-certificates \
     curl \
     && rm -rf /var/lib/apt/lists/*
