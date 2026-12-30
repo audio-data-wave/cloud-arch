@@ -1,5 +1,5 @@
-import { setupCanvas, token } from '../../lib/canvas';
-import { clamp } from '../../lib/time';
+import { setupCanvas, token } from '../../utils/canvas';
+import { clamp } from '../../utils/time';
 import { useCanvasDraw } from '../../hooks/useCanvasDraw';
 import { cx } from '../ui/cx';
 

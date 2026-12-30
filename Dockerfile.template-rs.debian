@@ -1,0 +1,66 @@
+# STAGE 1: BASE (chef)
+FROM rust:1.100.1-trixie@sha256:d8efef4176c256ac3b3a94cb964ce570e37906df5a818b4e8a0993a886b5932f AS chef
+
+# Values are set in docker-compose.yml (build.args)
+ARG CARGO_BUILD_JOBS=2
+ARG CARGO_PROFILE_RELEASE_CODEGEN_UNITS=2
+
+RUN cargo install cargo-chef@0.1.79 --locked
+
+WORKDIR /app
+
+
+# 2. PLAN (dependency graph)
+FROM chef AS planner
+
+COPY Cargo.toml Cargo.lock ./
+COPY src ./src
+
+RUN cargo chef prepare --recipe-path recipe.json
+
+
+# 3. BUILD DEPS (heavy cache layer)
+FROM chef AS builder
+
+COPY --from=planner /app/recipe.json recipe.json
+
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/app/target \
+    cargo chef cook --release --locked --recipe-path recipe.json
+
+
+# 4. FINAL BUILD
+COPY Cargo.toml Cargo.lock ./
+COPY src ./src
+
+RUN --mount=type=cache,target=/usr/local/cargo/registry \
+    --mount=type=cache,target=/app/target \
+    cargo build --release --locked && \
+    cp target/release/<CHANGE_EXEC_NAME> /app/<CHANGE_EXEC_NAME>
+
+
+# 5. RUNTIME (on glibc)
+FROM debian:trixie-20261218-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
+
+# Debian snapshot archive: package versions are frozen at the date recorded in the base image
+RUN sed -i -e '/^URIs:/d' -e 's|^# http://snapshot|URIs: http://snapshot|' \
+        /etc/apt/sources.list.d/debian.sources && \
+    apt-get -o Acquire::Check-Valid-Until=false update && \
+    apt-get install -y --no-install-recommends \
+    ca-certificates \
+    curl \
+    && rm -rf /var/lib/apt/lists/*
+
+RUN groupadd -g 10001 app && \
+    useradd -M -u 10001 -g app -s /usr/sbin/nologin app
+
+WORKDIR /app
+
+COPY --from=builder /app/<CHANGE_EXEC_NAME> .
+
+# Numeric UID: Kubernetes runAsNonRoot cannot verify a user name
+USER 10001:10001
+
+# Placeholder: set to the port the service listens on (remove if it does not listen)
+EXPOSE 8082
+CMD ["./<CHANGE_EXEC_NAME>"]

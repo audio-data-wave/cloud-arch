@@ -114,8 +114,13 @@ services:
 
 
   audio-gateway:
-    image: audio-gateway:latest
-    build: ./audio-gateway
+    image: audio-gateway:latest-${DISTRO:-debian}
+    build:
+      context: ./audio-gateway
+      dockerfile: Dockerfile.${DISTRO:-debian}
+      args:
+        CARGO_BUILD_JOBS: 2
+        CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 2
     depends_on:
       kafka:
         condition: service_healthy
@@ -136,8 +141,13 @@ services:
       start_period: 10s
 
   core-backend:
-    image: core-backend:latest
-    build: ./core-backend
+    image: core-backend:latest-${DISTRO:-debian}
+    build:
+      context: ./core-backend
+      dockerfile: Dockerfile.${DISTRO:-debian}
+      args:
+        CARGO_BUILD_JOBS: 2
+        CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 2
     depends_on:
       postgres:
         condition: service_healthy
@@ -158,8 +168,13 @@ services:
       start_period: 10s
 
   audio-disk-saver:
-    image: audio-disk-saver:latest
-    build: ./audio-disk-saver
+    image: audio-disk-saver:latest-${DISTRO:-debian}
+    build:
+      context: ./audio-disk-saver
+      dockerfile: Dockerfile.${DISTRO:-debian}
+      args:
+        CARGO_BUILD_JOBS: 2
+        CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 2
     depends_on:
       kafka:
         condition: service_healthy
@@ -185,15 +200,20 @@ services:
       - db-net
       - s3-net
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:$${API_PORT}}/health/check || exit 1"]
+      test: ["CMD-SHELL", "curl -f http://localhost:$${API_PORT}/health/check || exit 1"]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 10s
 
   hls-server:
-    image: hls-server:latest
-    build: ./hls-server
+    image: hls-server:latest-${DISTRO:-debian}
+    build:
+      context: ./hls-server
+      dockerfile: Dockerfile.${DISTRO:-debian}
+      args:
+        CARGO_BUILD_JOBS: 2
+        CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 2
     depends_on:
       postgres:
         condition: service_healthy

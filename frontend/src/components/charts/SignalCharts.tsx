@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
-import { fmtHz, toDb } from '../../lib/audio';
-import { setupCanvas, token } from '../../lib/canvas';
-import { clamp } from '../../lib/time';
+import { fmtHz, toDb } from '../../utils/audio';
+import { setupCanvas, token } from '../../utils/canvas';
+import { clamp } from '../../utils/time';
 import { useAnimationFrame } from '../../hooks/useCanvasDraw';
 
 /** Live charts driven by an AnalyserNode. They draw only while `active` (playing). */

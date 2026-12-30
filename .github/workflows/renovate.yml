@@ -1,0 +1,49 @@
+name: Renovate
+
+on:
+  # Scheduled runs only happen once this file is on the default branch.
+  schedule:
+    # 29-31 December and 1-11 January, at 07:00 and 22:00 Romanian time.
+    - cron: "0 7,22 29-31 12 *"
+      timezone: "Europe/Bucharest"
+    - cron: "0 7,22 1-11 1 *"
+      timezone: "Europe/Bucharest"
+  # Manual run, from the Actions tab. Not limited by END_DATE.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Two runs at once would edit the same branches and PRs.
+concurrency:
+  group: renovate
+
+env:
+  # Last day (inclusive, Romanian time) on which scheduled runs do anything.
+  END_DATE: "2027-01-11"
+
+jobs:
+  renovate:
+    name: Update Dockerfile versions
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check end date
+        id: window
+        run: |
+          today=$(TZ=Europe/Bucharest date +%F)
+          if [[ "$GITHUB_EVENT_NAME" == "schedule" && "$today" > "$END_DATE" ]]; then
+            echo "Schedule ended on $END_DATE. Delete this workflow or extend END_DATE."
+            echo "active=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "active=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # What to update is configured in renovate.json, at the repository root.
+      - name: Run Renovate
+        if: steps.window.outputs.active == 'true'
+        uses: renovatebot/github-action@v48.0.4
+        with:
+          # Not GITHUB_TOKEN: workflows on PRs opened with it need manual approval.
+          token: ${{ secrets.RENOVATE_TOKEN }}
+        env:
+          RENOVATE_REPOSITORIES: ${{ github.repository }}

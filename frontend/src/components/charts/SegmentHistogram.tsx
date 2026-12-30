@@ -1,10 +1,10 @@
 import { useState, type MouseEvent } from 'react';
 import type { SegmentSummary } from '../../api/types';
 import { SEG_MS } from '../../config';
-import { dbToUnit, fmtDb, toDb } from '../../lib/audio';
-import { setupCanvas, token } from '../../lib/canvas';
-import { clamp, fmtHM, fmtTime } from '../../lib/time';
-import { segEndMs, segStartMs, slotOf } from '../../lib/timeline';
+import { dbToUnit, fmtDb, toDb } from '../../utils/audio';
+import { setupCanvas, token } from '../../utils/canvas';
+import { clamp, fmtHM, fmtTime } from '../../utils/time';
+import { segEndMs, segStartMs, slotOf } from '../../utils/timeline';
 import { useCanvasDraw } from '../../hooks/useCanvasDraw';
 
 interface Props {

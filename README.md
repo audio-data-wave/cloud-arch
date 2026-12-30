@@ -18,3 +18,43 @@ Clasify against acoustic events from:
 ```sh
 docker compose up --build -d
 ```
+
+## Versioning
+
+The version of an image is the full git commit hash, so a new commit means a new version. CI publishes images for
+the latest commit of each push to `main`, except when the push changes only ignored paths, such as documentation.
+
+Each Rust service is published in two variants:
+
+| Tag                           | Base image           | Status                               |
+|-------------------------------|----------------------|--------------------------------------|
+| `<rust-service>:<sha>-debian` | `debian:trixie-slim` | Stable                               |
+| `<rust-service>:<sha>`        | `debian:trixie-slim` | Stable, same image as `<sha>-debian` |
+| `<rust-service>:<sha>-alpine` | `alpine`             | In testing                           |
+
+`frontend` has a single variant, tagged `<sha>`.
+
+
+## Manual build & push container images
+
+> Container registry and repo source code are public. Pushing requires `docker login ghcr.io`.
+
+Set in `.env`:
+
+- `IMAGE_REGISTRY_URL`: `ghcr.io/audio-data-wave/cloud-arch`
+- `IMAGE_SOURCE_URL`: `https://github.com/audio-data-wave/cloud-arch`
+- `IMAGE_TAG`: full git commit hash (`git rev-parse HEAD`)
+- `DISTRO`: `debian` / `alpine`
+
+```sh
+docker compose -f docker-compose.build.yml build
+docker compose -f docker-compose.build.yml push
+```
+
+Or build and push both distros with the script, which needs only `IMAGE_REGISTRY` and sets the other two itself:
+
+```sh
+./scripts/ci-build-push.sh
+```
+
+It runs only on a clean `main` whose latest commit is pushed.

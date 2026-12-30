@@ -3,7 +3,7 @@ import { coreApi } from '../api/core';
 import { hlsApi } from '../api/hls';
 import type { StreamInfo } from '../api/types';
 import { RECENT_WINDOW_MS, SEG_MS } from '../config';
-import { streamStatus, type StreamStatus } from '../lib/timeline';
+import { streamStatus, type StreamStatus } from '../utils/timeline';
 import { useNow } from './useNow';
 
 /** First page (up to 100) of core-backend `GET /streamers`. */

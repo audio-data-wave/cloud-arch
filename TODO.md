@@ -29,11 +29,11 @@ superficially extended it does not meet the requirements.
 ## Containers (each microservice)
 - [x] Own Dockerfile
 - [x] .dockerignore
-- [ ] Explicitly versioned image
-- [ ] Reproducible build
-- [ ] Non-root user
-- [ ] Smallest possible runtime image
-- [ ] Images in a registry the evaluator can access, or built locally by a documented command/script
+- [x] Explicitly versioned image
+- [x] Reproducible build
+- [x] Non-root user
+- [x] Smallest possible runtime image
+- [x] Images in a registry the evaluator can access, or built locally by a documented command/script
 
 Note: Using only the latest tag is not accepted.
 Note: Multi-stage builds and minimal or distroless final images are recommended where the technology

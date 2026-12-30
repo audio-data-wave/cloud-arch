@@ -1,8 +1,8 @@
 import type { SegmentSummary } from '../../api/types';
 import { SEG_MS } from '../../config';
-import { fmtDb } from '../../lib/audio';
-import { fmtHM, fmtTime } from '../../lib/time';
-import { segEndMs, segStartMs, segmentAt, slotOf } from '../../lib/timeline';
+import { fmtDb } from '../../utils/audio';
+import { fmtHM, fmtTime } from '../../utils/time';
+import { segEndMs, segStartMs, segmentAt, slotOf } from '../../utils/timeline';
 import { rmsStore } from '../../state/rmsStore';
 import { InfoCard } from '../ui/Stat';
 
