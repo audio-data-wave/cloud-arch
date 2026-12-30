@@ -3,10 +3,14 @@
 # See docs/decisions/adr-008-ci-service-discovery.md
 #
 # The service name must equal the last part of the image name: CI relies on it.
-# Keep `build` in sync with docker-compose.yml.
+# Keep `build` in sync with docker-compose.yml, except for `labels`: only published images need them.
 #
 # DISTRO is `debian` or `alpine`. It selects both the Dockerfile and the tag suffix of the Rust services.
 # CI renders this file once per distro. See docs/decisions/adr-009-image-per-distro.md
+
+# GHCR uses this label to link a package to its source repository. Every service must include it.
+x-image-labels: &image-labels
+  org.opencontainers.image.source: ${IMAGE_SOURCE_URL:?}
 
 services:
   audio-gateway:
@@ -17,6 +21,7 @@ services:
       args:
         CARGO_BUILD_JOBS: 2
         CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 2
+      labels: *image-labels
 
   core-backend:
     image: ${IMAGE_REGISTRY_URL:?}/core-backend:${IMAGE_TAG:?}-${DISTRO:?}
@@ -26,6 +31,7 @@ services:
       args:
         CARGO_BUILD_JOBS: 2
         CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 2
+      labels: *image-labels
 
   audio-disk-saver:
     image: ${IMAGE_REGISTRY_URL:?}/audio-disk-saver:${IMAGE_TAG:?}-${DISTRO:?}
@@ -35,6 +41,7 @@ services:
       args:
         CARGO_BUILD_JOBS: 2
         CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 2
+      labels: *image-labels
 
   hls-server:
     image: ${IMAGE_REGISTRY_URL:?}/hls-server:${IMAGE_TAG:?}-${DISTRO:?}
@@ -44,7 +51,10 @@ services:
       args:
         CARGO_BUILD_JOBS: 2
         CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 2
+      labels: *image-labels
 
   frontend:
     image: ${IMAGE_REGISTRY_URL:?}/frontend:${IMAGE_TAG:?}
-    build: ./frontend
+    build:
+      context: ./frontend
+      labels: *image-labels
