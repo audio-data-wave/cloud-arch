@@ -2,13 +2,13 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   annotations:
-    kompose.cmd: kompose convert -f docker-compose.server.yml -n server -o ./k8-manifests
+    kompose.cmd: kompose convert -f docker-compose.server.yml -n iot-platform -o ./k8/manifests
     kompose.version: 1.31.2 (a92241f79)
   creationTimestamp: null
   labels:
     io.kompose.service: postgres
   name: postgres
-  namespace: server
+  namespace: iot-platform
 spec:
   replicas: 1
   selector:
@@ -19,7 +19,7 @@ spec:
   template:
     metadata:
       annotations:
-        kompose.cmd: kompose convert -f docker-compose.server.yml -n server -o ./k8-manifests
+        kompose.cmd: kompose convert -f docker-compose.server.yml -n iot-platform -o ./k8/manifests
         kompose.version: 1.31.2 (a92241f79)
       creationTimestamp: null
       labels:
@@ -29,11 +29,11 @@ spec:
       containers:
         - env:
             - name: POSTGRES_DB
-              value: ibd_db
+              value: data_wave_db
             - name: POSTGRES_PASSWORD
-              value: CHANGEME
+              value: $(POSTGRES_PASSWORD)
             - name: POSTGRES_USER
-              value: ibd_user
+              value: data_wave_admin
           image: postgres:18
           livenessProbe:
             exec:

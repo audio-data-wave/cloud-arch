@@ -3,9 +3,9 @@ kind: PersistentVolumeClaim
 metadata:
   creationTimestamp: null
   labels:
-    io.kompose.service: db-data
-  name: db-data
-  namespace: server
+    io.kompose.service: s3-data
+  name: s3-data
+  namespace: iot-platform
 spec:
   accessModes:
     - ReadWriteOnce

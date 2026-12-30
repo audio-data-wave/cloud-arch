@@ -2,13 +2,13 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   annotations:
-    kompose.cmd: kompose convert -f docker-compose.server.yml -n server -o ./k8-manifests
+    kompose.cmd: kompose convert -f docker-compose.server.yml -n iot-platform -o ./k8/manifests
     kompose.version: 1.31.2 (a92241f79)
   creationTimestamp: null
   labels:
     io.kompose.service: frontend
   name: frontend
-  namespace: server
+  namespace: iot-platform
 spec:
   replicas: 1
   selector:
@@ -18,7 +18,7 @@ spec:
   template:
     metadata:
       annotations:
-        kompose.cmd: kompose convert -f docker-compose.server.yml -n server -o ./k8-manifests
+        kompose.cmd: kompose convert -f docker-compose.server.yml -n iot-platform -o ./k8/manifests
         kompose.version: 1.31.2 (a92241f79)
       creationTimestamp: null
       labels:

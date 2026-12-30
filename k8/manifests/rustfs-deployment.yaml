@@ -2,13 +2,13 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   annotations:
-    kompose.cmd: kompose convert -f docker-compose.server.yml -n server -o ./k8-manifests
+    kompose.cmd: kompose convert -f docker-compose.server.yml -n iot-platform -o ./k8/manifests
     kompose.version: 1.31.2 (a92241f79)
   creationTimestamp: null
   labels:
     io.kompose.service: rustfs
   name: rustfs
-  namespace: server
+  namespace: iot-platform
 spec:
   replicas: 1
   selector:
@@ -19,7 +19,7 @@ spec:
   template:
     metadata:
       annotations:
-        kompose.cmd: kompose convert -f docker-compose.server.yml -n server -o ./k8-manifests
+        kompose.cmd: kompose convert -f docker-compose.server.yml -n iot-platform -o ./k8/manifests
         kompose.version: 1.31.2 (a92241f79)
       creationTimestamp: null
       labels:
@@ -33,7 +33,7 @@ spec:
             - name: RUSTFS_REGION_NAME
               value: us-east-1
             - name: RUSTFS_SECRET_KEY
-              value: CHANGEME
+              value: $(S3_ROOT_PASSWORD)
           image: rustfs/rustfs:1.0.5-glibc
           livenessProbe:
             exec:

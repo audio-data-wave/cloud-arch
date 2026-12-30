@@ -1,44 +1,95 @@
-- project root:
+- cluster: `audio-data-wave`
+- namespace: `iot-platform`
+
+## Bootstrap
+
+
+> Run everything from project root. All commands can be re-run.
+
+- first time only: set the passwords in `.env.k8-secrets` and replace every `<...>` in `.env.kompose`
 ```sh
-export $(grep -v '^#' .env.k8 | xargs)
-kompose convert -f docker-compose.server.yml -n server -o ./k8-manifests
+cp -n .env.k8-secrets.example .env.k8-secrets
 ```
 
-> kompose convert -f docker-compose.yml -n `<namespace>` -o ./k8-manifests
-
-- `./k8-manifests`:
+- create cluster (skip if already created):
 ```sh
-kind create cluster --name cloud-arch
-kubectl apply -f server-namespace.yaml
-kubectl apply -f . -n server
+kind create cluster --name audio-data-wave
+kubectl cluster-info --context kind-audio-data-wave
 ```
+
+- doker compose -> K8 manifests (overwrites `k8/manifests/`, don't edit it by hand):
+```sh
+(export $(grep -v '^#' .env.kompose | xargs) && kompose convert -f docker-compose.server.yml -n iot-platform -o ./k8/manifests)
+```
+
+> Service or volume added / removed in docker compose? Update `resources:` in `k8/kustomization.yaml`.
+> Kompose doesn't delete old files, remove them by hand.
+
+- create namespace:
+```sh
+kubectl apply -f ./k8/manifests/iot-platform-namespace.yaml
+```
+
+- secrets:
+```sh
+kubectl create secret generic app-secrets -n iot-platform \
+  --from-env-file=.env.k8-secrets \
+  --dry-run=client -o yaml | kubectl apply -f -
+```
+
+- deploy (`k8/kustomization.yaml` maps the secrets to each service):
+```sh
+kubectl apply -k ./k8
+```
+```sh
+kubectl get pods -n iot-platform
+```
+
+- only after changing a secret:
+```sh
+kubectl rollout restart deployment -n iot-platform
+```
+
+> Postgres reads `POSTGRES_PASSWORD` only when its volume is empty. Otherwise, also change it with `ALTER USER`.
 
 ## Mapping ports on local machine
 
 ```sh
 kubectl port-forward svc/<service> 8080:80 -n <namespace> > /dev/null 2>&1 &
 
-kubectl port-forward svc/frontend 4000:4000 -n server > /dev/null 2>&1 &
-kubectl port-forward svc/rustfs 4000:4000 -n server > /dev/null 2>&1 &
-kubectl port-forward svc/kafka-ui 4002:4002 -n server > /dev/null 2>&1 &
-kubectl port-forward svc/core-backend 4003:4003 -n server > /dev/null 2>&1 &
-kubectl port-forward svc/audio-gateway 4004:4004 -n server > /dev/null 2>&1 &
-kubectl port-forward svc/hls-server 4005:4005 -n server > /dev/null 2>&1 &
+kubectl port-forward svc/frontend 4000:4000 -n iot-platform > /dev/null 2>&1 &
+kubectl port-forward svc/rustfs 4001:4001 -n iot-platform > /dev/null 2>&1 &
+kubectl port-forward svc/kafka-ui 4002:4002 -n iot-platform > /dev/null 2>&1 &
+kubectl port-forward svc/core-backend 4003:4003 -n iot-platform > /dev/null 2>&1 &
+kubectl port-forward svc/audio-gateway 4004:4004 -n iot-platform > /dev/null 2>&1 &
+kubectl port-forward svc/hls-iot-platform 4005:4005 -n iot-platform > /dev/null 2>&1 &
 ```
 
 ## Commands for troubleshooting
 
 ```sh
-kubectl apply -f server-namespace.yaml
+kubectl apply -f ./k8/manifests/iot-platform-namespace.yaml
 kubectl get pods -n <namespace>
 kubectl get services -n <namespace>
 
 kubectl logs --follow svc/<service> -n <namespace>
+
+kubectl logs -f <pod-name-...> -n <namespace>
 ```
 
 
 ## Tear down clean-up
 
 ```sh
-kind delete cluster --name cloud-arch
+# Equivalent to `docker compose down` (data will NOT be deleted)
+kubectl delete all --all -n audio-data-wave
+```
+
+```sh
+kind delete cluster --name audio-data-wave
+```
+
+
+```sh
+kubectl delete secret app-secrets -n iot-platform
 ```

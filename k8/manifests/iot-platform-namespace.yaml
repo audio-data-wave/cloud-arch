@@ -2,7 +2,7 @@ apiVersion: v1
 kind: Namespace
 metadata:
   creationTimestamp: null
-  name: server
-  namespace: server
+  name: iot-platform
+  namespace: iot-platform
 spec: {}
 status: {}

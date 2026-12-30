@@ -1,0 +1,54 @@
+# Self-hosted HashiCorp Vault: single node, persistent storage, manual unseal.
+#
+# TLS is disabled, so the port is published on localhost only. Enable TLS on the listener
+# before exposing Vault to any other machine.
+#
+# First run:
+#   docker compose -f docker-compose.vault.yml up -d
+#   docker compose -f docker-compose.vault.yml exec vault vault operator init
+#   docker compose -f docker-compose.vault.yml exec vault vault operator unseal   # 3 times, a different key each time
+
+name: cloud-arch-vault
+
+services:
+  vault:
+    image: hashicorp/vault:2.2.3
+    command: ["server"]
+    restart: unless-stopped
+    hostname: vault
+    ports:
+      - "127.0.0.1:4006:8200"
+    environment:
+      VAULT_ADDR: http://127.0.0.1:8200
+      VAULT_LOCAL_CONFIG: |
+        {
+          "ui": true,
+          "disable_mlock": true,
+          "api_addr": "http://127.0.0.1:4006",
+          "cluster_addr": "https://vault:8201",
+          "storage": {
+            "raft": {
+              "path": "/vault/file",
+              "node_id": "vault-1"
+            }
+          },
+          "listener": {
+            "tcp": {
+              "address": "0.0.0.0:8200",
+              "tls_disable": true
+            }
+          }
+        }
+    volumes:
+      - vault-data:/vault/file
+      - vault-logs:/vault/logs
+    healthcheck:
+      test: ["CMD", "vault", "status"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+volumes:
+  vault-data:
+  vault-logs:

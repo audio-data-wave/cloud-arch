@@ -2,13 +2,13 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   annotations:
-    kompose.cmd: kompose convert -f docker-compose.server.yml -n server -o ./k8-manifests
+    kompose.cmd: kompose convert -f docker-compose.server.yml -n iot-platform -o ./k8/manifests
     kompose.version: 1.31.2 (a92241f79)
   creationTimestamp: null
   labels:
     io.kompose.service: core-backend
   name: core-backend
-  namespace: server
+  namespace: iot-platform
 spec:
   replicas: 1
   selector:
@@ -18,7 +18,7 @@ spec:
   template:
     metadata:
       annotations:
-        kompose.cmd: kompose convert -f docker-compose.server.yml -n server -o ./k8-manifests
+        kompose.cmd: kompose convert -f docker-compose.server.yml -n iot-platform -o ./k8/manifests
         kompose.version: 1.31.2 (a92241f79)
       creationTimestamp: null
       labels:
@@ -31,7 +31,7 @@ spec:
             - name: API_PORT
               value: "4004"
             - name: DATABASE_URL
-              value: postgres://ibd_user:CHANGEME@postgres:5432/ibd_db
+              value: postgres://data_wave_admin:$(POSTGRES_PASSWORD)@postgres:5432/data_wave_db
             - name: RUST_LOG
               value: core_backend=info
           image: ghcr.io/audio-data-wave/cloud-arch/core-backend:7c67ad41b9657a6356c323a6aa54bc0b54afe6b6-debian

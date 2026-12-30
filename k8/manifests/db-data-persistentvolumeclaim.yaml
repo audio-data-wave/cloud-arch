@@ -3,9 +3,9 @@ kind: PersistentVolumeClaim
 metadata:
   creationTimestamp: null
   labels:
-    io.kompose.service: zookeeper-data
-  name: zookeeper-data
-  namespace: server
+    io.kompose.service: db-data
+  name: db-data
+  namespace: iot-platform
 spec:
   accessModes:
     - ReadWriteOnce
