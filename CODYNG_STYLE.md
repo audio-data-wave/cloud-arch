@@ -236,19 +236,27 @@ later) by retrying the connection forever. An unavailable dependency must never 
 
 - [ ] Write one connect function per dependency, in `src/utils/` (`db_utils.rs`, `kafka_utils.rs`,
       `s3_utils.rs`). `main.rs` only calls it.
-- [ ] Loop forever: try, return the ready client on success, otherwise log a warning and sleep. No
-      maximum number of attempts.
-- [ ] Sleep the same time after every failure (3 seconds), and limit each attempt (5 seconds) so that a
-      dependency that accepts connections but never answers cannot block the loop. Keep both values as
-      constants in `utils/mod.rs`, shared by all connect functions of the service.
+- [ ] Reconnect in an infinite loop: try, return the ready client on success, otherwise log a warning
+      and sleep. No maximum number of attempts.
+- [ ] Sleep the same time after every failure (3 seconds). No exponential backoff.
+- [ ] Limit each attempt (5 seconds), so that a dependency that accepts connections but never answers
+      cannot block the loop.
+- [ ] Define the retry interval and the attempt timeout as constants (`RECONNECTION_BACKOFF`,
+      `CONNECTION_TIMEOUT`) in `utils/mod.rs`, shared by all connect functions of the service. Never
+      write the numbers inline.
 - [ ] Prove the connection with a real request. Creating a Kafka or S3 client does no network I/O, so it
       succeeds even when the server is down. Request Kafka metadata, or send an S3 bucket request.
 - [ ] Turn off the client library's own exponential backoff for connecting, so that only one retry policy
       applies.
 - [ ] Connect to every dependency in `main` before starting the main work: before serving API requests,
       or before consuming messages.
-- [ ] Log the first attempt, every failure with its reason, and the success. Never log credentials: a
-      database URL contains the password, so log only its host, port and database name.
+- [ ] Log explicitly:
+  - the start of the first attempt
+  - every failure, with the error and when the next attempt takes place ("Retrying in N seconds", with N
+    taken from the constant)
+  - the successful connection
+- [ ] Never log credentials. A database URL contains the password, so log only its host, port and
+      database name.
 - [ ] Panic on invalid configuration, such as a missing environment variable. Retrying cannot fix it.
 - [ ] Wait only for infrastructure, not for other microservices or for data that they create.
 
