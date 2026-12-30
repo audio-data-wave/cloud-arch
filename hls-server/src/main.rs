@@ -6,7 +6,6 @@ mod utils;
 use std::{net::SocketAddr, sync::Arc};
 
 use axum::Router;
-use sea_orm::Database;
 use tower_http::cors::CorsLayer;
 use tracing::info;
 use utoipa::{OpenApi, ToSchema, ToResponse};
@@ -15,7 +14,14 @@ use serde::Serialize;
 use std::sync::LazyLock;
 
 
-use crate::{endpoints::ApiDoc, routes::AppState, utils::s3_utils::S3Reader};
+use crate::{
+    endpoints::ApiDoc,
+    routes::AppState,
+    utils::{
+        db_utils::connect_db,
+        s3_utils::{S3Reader, connect_s3},
+    },
+};
 
 const DEFAULT_S3_ENDPOINT: &str = "http://localhost:9000";
 const DEFAULT_S3_BUCKET: &str = "real-time-streams";
@@ -112,9 +118,7 @@ async fn main() {
         .init();
 
     let config = ServiceConfig::from_env();
-    let db = Database::connect(&config.database_url)
-        .await
-        .expect("failed to connect to postgres");
+    let db = connect_db(&config.database_url).await;
 
     let s3 = S3Reader::new(
         &config.s3_endpoint,
@@ -123,6 +127,7 @@ async fn main() {
         &config.s3_secret_key,
         &config.s3_region,
     );
+    connect_s3(&s3).await;
 
     let state = Arc::new(AppState {
         db,

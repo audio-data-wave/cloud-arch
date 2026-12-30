@@ -1,6 +1,7 @@
 use aws_sdk_s3::{
     Client as AwsS3Client,
-    config::{BehaviorVersion, Credentials, Region},
+    config::{BehaviorVersion, Credentials, Region, retry::RetryConfig},
+    error::DisplayErrorContext,
     primitives::ByteStream,
 };
 use sea_orm::{
@@ -49,16 +50,28 @@ impl S3Store {
 
     /// Creates the target bucket if it does not already exist.
     pub async fn ensure_bucket(&self) -> Result<(), StorageError> {
-        match self.client.create_bucket().bucket(&self.bucket).send().await {
+        let result = self
+            .client
+            .create_bucket()
+            .bucket(&self.bucket)
+            .customize()
+            // The SDK retries with exponential backoff; `connect_s3` owns the retry policy.
+            .config_override(
+                aws_sdk_s3::Config::builder().retry_config(RetryConfig::disabled()),
+            )
+            .send()
+            .await;
+
+        match result {
             Ok(_) => Ok(()),
-            Err(err) => {
-                let svc_err = err.into_service_error();
-                if svc_err.is_bucket_already_exists() || svc_err.is_bucket_already_owned_by_you() {
-                    Ok(())
-                } else {
-                    Err(StorageError::S3(svc_err.to_string()))
-                }
+            Err(err)
+                if err.as_service_error().is_some_and(|e| {
+                    e.is_bucket_already_exists() || e.is_bucket_already_owned_by_you()
+                }) =>
+            {
+                Ok(())
             }
+            Err(err) => Err(StorageError::S3(DisplayErrorContext(&err).to_string())),
         }
     }
 
