@@ -3,7 +3,6 @@
 # See docs/decisions/adr-008-ci-service-discovery.md
 #
 # The service name must equal the last part of the image name: CI relies on it.
-# Keep `build` in sync with docker-compose.yml, except for `labels`: only published images need them.
 #
 # DISTRO is `debian` or `alpine`. It selects both the Dockerfile and the tag suffix of the Rust services.
 # CI renders this file once per distro. See docs/decisions/adr-009-image-per-distro.md

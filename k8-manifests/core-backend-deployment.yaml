@@ -1,0 +1,55 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    kompose.cmd: kompose convert -f docker-compose.server.yml -n server -o ./k8-manifests
+    kompose.version: 1.31.2 (a92241f79)
+  creationTimestamp: null
+  labels:
+    io.kompose.service: core-backend
+  name: core-backend
+  namespace: server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      io.kompose.service: core-backend
+  strategy: {}
+  template:
+    metadata:
+      annotations:
+        kompose.cmd: kompose convert -f docker-compose.server.yml -n server -o ./k8-manifests
+        kompose.version: 1.31.2 (a92241f79)
+      creationTimestamp: null
+      labels:
+        io.kompose.network/cloud-arch-db-net: "true"
+        io.kompose.network/cloud-arch-web-net: "true"
+        io.kompose.service: core-backend
+    spec:
+      containers:
+        - env:
+            - name: API_PORT
+              value: "4004"
+            - name: DATABASE_URL
+              value: postgres://ibd_user:CHANGEME@postgres:5432/ibd_db
+            - name: RUST_LOG
+              value: core_backend=info
+          image: ghcr.io/audio-data-wave/cloud-arch/core-backend:7c67ad41b9657a6356c323a6aa54bc0b54afe6b6-debian
+          livenessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - curl -f http://localhost:${API_PORT}/health/check || exit 1
+            failureThreshold: 3
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            timeoutSeconds: 5
+          name: core-backend
+          ports:
+            - containerPort: 4004
+              hostPort: 4004
+              protocol: TCP
+          resources: {}
+      restartPolicy: Always
+status: {}

@@ -215,3 +215,25 @@ pub async fn create_user(
 - [ ] Document non-obvious logic and architectural decisions
 - [ ] Keep `README.md`, `ARCHITECTURE.md`, and OpenAPI annotations up to date
 - [ ] Remove unused or unnecessary comments
+
+## 11 Docker Compose
+
+- [ ] Define a `healthcheck` for every service, where possible
+- [ ] Prefer `test: ["CMD", "sh", "-c", "<command>"]` over `test: ["CMD-SHELL", "<command>"]`
+
+Both forms behave the same in Docker for Linux images that use the default shell, but not after
+converting the file to Kubernetes manifests. `kompose` (checked with 1.31.2) drops the `CMD-SHELL`
+keyword and writes the whole command as a single `exec` item. Kubernetes does not run `exec` probes
+in a shell, so it looks for an executable with that entire string as its name. The liveness probe
+always fails and the container is restarted repeatedly. With an explicit `sh -c`, the shell is part
+of the command and survives the conversion.
+
+```yaml
+# Avoid
+healthcheck:
+  test: ["CMD-SHELL", "curl -f http://localhost:$${API_PORT}/health/check || exit 1"]
+
+# Prefer
+healthcheck:
+  test: ["CMD", "sh", "-c", "curl -f http://localhost:$${API_PORT}/health/check || exit 1"]
+```

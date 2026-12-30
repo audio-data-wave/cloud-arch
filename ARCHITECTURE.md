@@ -187,6 +187,5 @@ and concept notes:
 
 ### Out of Scope
 
-- Kubernetes (K8s)
 - Safari / Apple device HLS support
 - User accounts, authorization, and device ownership

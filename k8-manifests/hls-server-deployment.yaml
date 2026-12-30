@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    kompose.cmd: kompose convert -f docker-compose.server.yml -n server -o ./k8-manifests
+    kompose.version: 1.31.2 (a92241f79)
+  creationTimestamp: null
+  labels:
+    io.kompose.service: hls-server
+  name: hls-server
+  namespace: server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      io.kompose.service: hls-server
+  strategy: {}
+  template:
+    metadata:
+      annotations:
+        kompose.cmd: kompose convert -f docker-compose.server.yml -n server -o ./k8-manifests
+        kompose.version: 1.31.2 (a92241f79)
+      creationTimestamp: null
+      labels:
+        io.kompose.network/cloud-arch-db-net: "true"
+        io.kompose.network/cloud-arch-s3-net: "true"
+        io.kompose.network/cloud-arch-web-net: "true"
+        io.kompose.service: hls-server
+    spec:
+      containers:
+        - env:
+            - name: API_PORT
+              value: "4005"
+            - name: DATABASE_URL
+              value: postgres://ibd_user:CHANGEME@postgres:5432/ibd_db
+            - name: LIVE_WINDOW_SEGMENTS
+              value: "10"
+            - name: MAX_DVR_RANGE_SECONDS
+              value: "86400"
+            - name: RUST_LOG
+              value: hls_server=info
+            - name: S3_ACCESS_KEY
+              value: rustfsadmin
+            - name: S3_BUCKET
+              value: real-time-streams
+            - name: S3_ENDPOINT
+              value: http://rustfs:9000
+            - name: S3_REGION
+              value: us-east-1
+            - name: S3_SECRET_KEY
+              value: CHANGEME
+          image: ghcr.io/audio-data-wave/cloud-arch/hls-server:7c67ad41b9657a6356c323a6aa54bc0b54afe6b6-debian
+          livenessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - curl -f http://localhost:${API_PORT}/health/check || exit 1
+            failureThreshold: 3
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            timeoutSeconds: 5
+          name: hls-server
+          ports:
+            - containerPort: 4005
+              hostPort: 4005
+              protocol: TCP
+          resources: {}
+      restartPolicy: Always
+status: {}

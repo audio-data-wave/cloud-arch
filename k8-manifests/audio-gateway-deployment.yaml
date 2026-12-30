@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    kompose.cmd: kompose convert -f docker-compose.server.yml -n server -o ./k8-manifests
+    kompose.version: 1.31.2 (a92241f79)
+  creationTimestamp: null
+  labels:
+    io.kompose.service: audio-gateway
+  name: audio-gateway
+  namespace: server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      io.kompose.service: audio-gateway
+  strategy: {}
+  template:
+    metadata:
+      annotations:
+        kompose.cmd: kompose convert -f docker-compose.server.yml -n server -o ./k8-manifests
+        kompose.version: 1.31.2 (a92241f79)
+      creationTimestamp: null
+      labels:
+        io.kompose.network/cloud-arch-kafka-net: "true"
+        io.kompose.service: audio-gateway
+    spec:
+      containers:
+        - env:
+            - name: API_PORT
+              value: "4003"
+            - name: KAFKA_BROKERS
+              value: kafka:9092
+            - name: KAFKA_TOPIC
+              value: audio-streams
+            - name: RUST_LOG
+              value: audio_gateway=info
+          image: ghcr.io/audio-data-wave/cloud-arch/audio-gateway:7c67ad41b9657a6356c323a6aa54bc0b54afe6b6-debian
+          livenessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - curl -f http://localhost:${API_PORT}/health/check || exit 1
+            failureThreshold: 3
+            initialDelaySeconds: 10
+            periodSeconds: 30
+            timeoutSeconds: 5
+          name: audio-gateway
+          ports:
+            - containerPort: 4003
+              hostPort: 4003
+              protocol: TCP
+          resources: {}
+      restartPolicy: Always
+status: {}
