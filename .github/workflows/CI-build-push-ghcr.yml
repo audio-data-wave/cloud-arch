@@ -5,8 +5,6 @@ on:
   push:
     branches:
       - main
-      # REMOVE BEFORE FLIGHT:
-      - "feature/microservice-immutable-version-tags"
 
 
     # An ignore list, so that a new service triggers builds without an edit here.
