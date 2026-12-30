@@ -30,8 +30,8 @@ superficially extended it does not meet the requirements.
 - [x] Own Dockerfile
 - [x] .dockerignore
 - [x] Explicitly versioned image
-- [ ] Reproducible build
-- [ ] Non-root user
+- [x] Reproducible build
+- [x] Non-root user
 - [x] Smallest possible runtime image
 - [x] Images in a registry the evaluator can access, or built locally by a documented command/script
 
