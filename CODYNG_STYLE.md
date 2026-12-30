@@ -215,3 +215,45 @@ pub async fn create_user(
 - [ ] Document non-obvious logic and architectural decisions
 - [ ] Keep `README.md`, `ARCHITECTURE.md`, and OpenAPI annotations up to date
 - [ ] Remove unused or unnecessary comments
+
+## 11 Connecting to External Services
+
+Every Rust service must wait for the services it depends on (Postgres, Kafka, RustFS, and any added
+later) by retrying the connection forever. An unavailable dependency must never crash the service.
+
+### Why
+
+- **Startup order is not guaranteed.** The stack is meant to move to Docker Swarm or Kubernetes. There,
+  `depends_on` with `condition: service_healthy` is not available, so a service can start before its
+  database or broker is ready.
+- **Crashing is a poor way to wait.** The orchestrator restarts a crashed container with growing delays,
+  so the service can stay down long after its dependency is back. Real crashes also get lost among the
+  expected ones.
+- **The retry interval is constant on purpose.** Exponential backoff protects a dependency from many
+  clients. Here there are few clients, and a predictable recovery time matters more.
+
+### How
+
+- [ ] Write one connect function per dependency, in `src/utils/` (`db_utils.rs`, `kafka_utils.rs`,
+      `s3_utils.rs`). `main.rs` only calls it.
+- [ ] Loop forever: try, return the ready client on success, otherwise log a warning and sleep. No
+      maximum number of attempts.
+- [ ] Sleep the same time after every failure (3 seconds), and limit each attempt (5 seconds) so that a
+      dependency that accepts connections but never answers cannot block the loop. Keep both values as
+      constants in `utils/mod.rs`, shared by all connect functions of the service.
+- [ ] Prove the connection with a real request. Creating a Kafka or S3 client does no network I/O, so it
+      succeeds even when the server is down. Request Kafka metadata, or send an S3 bucket request.
+- [ ] Turn off the client library's own exponential backoff for connecting, so that only one retry policy
+      applies.
+- [ ] Connect to every dependency in `main` before starting the main work: before serving API requests,
+      or before consuming messages.
+- [ ] Log the first attempt, every failure with its reason, and the success. Never log credentials: a
+      database URL contains the password, so log only its host, port and database name.
+- [ ] Panic on invalid configuration, such as a missing environment variable. Retrying cannot fix it.
+- [ ] Wait only for infrastructure, not for other microservices or for data that they create.
+
+### After startup
+
+The connect functions run once. Later disconnects are handled by the clients: the Postgres pool opens new
+connections, the Kafka client reconnects in the background, and the S3 client connects per request.
+Reconnecting does not repeat the operation that failed, so each caller must still handle its errors.

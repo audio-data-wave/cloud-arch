@@ -8,10 +8,12 @@ use serde::{Deserialize, Serialize};
 use serde_json::json;
 use utoipa::{IntoParams, ToSchema};
 use sea_orm::{ActiveModelTrait, DatabaseConnection, EntityTrait};
-use tokio::time::sleep;
-use std::time::Duration;
+use tokio::time::{sleep, timeout};
 
-use crate::ErrResponse;
+use crate::{
+    ErrResponse,
+    utils::{CONNECTION_TIMEOUT, RECONNECTION_BACKOFF},
+};
 
 /// Maps a database error to an HTTP response: unique violation -> empty 409, anything else -> 500.
 fn db_err_response(err: DbErr) -> Response {
@@ -82,28 +84,34 @@ pub struct PaginatedResponse<T> {
 }
 
 
+/// Returns the `host:port/database` part of a connection string, so credentials never reach the logs.
+fn redact_db_url(db_url: &str) -> &str {
+    let target = db_url.rsplit_once('@').map_or(db_url, |(_, target)| target);
+    target.split_once('?').map_or(target, |(target, _)| target)
+}
+
+/// Connects to Postgres, retrying forever until the database accepts the connection.
 pub async fn connect_db(db_url: &str) -> DatabaseConnection {
-    const RECONNECTION_BACKOFF_SECONDS: u64 = 3;
-    
-    log::info!("Trying to connect to: {}", &db_url);
+    let target = redact_db_url(db_url);
+    log::info!("Trying to connect to Postgres: {}", target);
 
     loop {
-        match Database::connect(db_url).await {
-            Ok(db) => {
-                log::info!("Successfully connected to: {}", &db_url);
-
+        let reason = match timeout(CONNECTION_TIMEOUT, Database::connect(db_url)).await {
+            Ok(Ok(db)) => {
+                log::info!("Successfully connected to Postgres: {}", target);
                 return db;
             }
-            Err(err) => {
-                log::warn!(
-                    "Failed to connect to: {}; due to {}. Retrying in {} seconds",
-                    &db_url,
-                    err,
-                    RECONNECTION_BACKOFF_SECONDS
-                );
-                sleep(Duration::from_secs(RECONNECTION_BACKOFF_SECONDS)).await;
-            }
-        }
+            Ok(Err(err)) => err.to_string(),
+            Err(_) => format!("no connection within {} seconds", CONNECTION_TIMEOUT.as_secs()),
+        };
+
+        log::warn!(
+            "Failed to connect to Postgres: {}; due to {}. Retrying in {} seconds",
+            target,
+            reason,
+            RECONNECTION_BACKOFF.as_secs()
+        );
+        sleep(RECONNECTION_BACKOFF).await;
     }
 }
 

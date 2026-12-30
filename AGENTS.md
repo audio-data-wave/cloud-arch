@@ -106,6 +106,10 @@ export CARGO_TARGET_DIR="./target"
   the service listens on (`8082` is only a placeholder).
 - `CARGO_BUILD_JOBS` and `CARGO_PROFILE_RELEASE_CODEGEN_UNITS` default to `2` in the Dockerfiles. Keep
   those defaults, and pass both under `build.args` in the service's `docker-compose.yml` entry.
+- Every service must retry connections to its dependencies (Postgres, Kafka, RustFS, ...) forever, at a
+  constant interval, from `src/utils/`. Before writing connection code, read "11 Connecting to External
+  Services" in the root `CODYNG_STYLE.md`. Reading that file is allowed even when it is outside the
+  working folder.
 
 
 

@@ -1,4 +1,5 @@
 mod packet;
+mod utils;
 
 use std::{net::SocketAddr, sync::Arc, time::Duration};
 
@@ -22,11 +23,9 @@ use utoipa::{OpenApi, ToSchema, ToResponse};
 use utoipa_swagger_ui::{Config, SwaggerUi};
 use serde::Serialize;
 use std::sync::LazyLock;
-use crate::packet::PacketHeader;
+use crate::{packet::PacketHeader, utils::kafka_utils::connect_kafka_producer};
 
 const KAFKA_CONN_TIMEOUT_MS: &str = "5000";
-const KAFKA_CONN_BACKOFF_MS: &str = "500";
-const KAFKA_CONN_BACKOFF_MAX_MS: &str = "10000";
 
 const DEFAULT_API_PORT: &str = "8080";
 const ENV_API_PORT: &str = "API_PORT";
@@ -77,14 +76,11 @@ async fn main() {
     let kafka_topic =
         std::env::var("KAFKA_TOPIC").unwrap_or_else(|_| DEFAULT_KAFKA_TOPIC.to_string());
 
-    let producer: FutureProducer = ClientConfig::new()
-        .set("bootstrap.servers", &kafka_brokers)
+    let mut producer_config = ClientConfig::new();
+    producer_config
         .set("socket.timeout.ms", KAFKA_CONN_TIMEOUT_MS)
-        .set("reconnect.backoff.ms", KAFKA_CONN_BACKOFF_MS)
-        .set("reconnect.backoff.max.ms", KAFKA_CONN_BACKOFF_MAX_MS)
-        .set("message.timeout.ms", KAFKA_CONN_TIMEOUT_MS)
-        .create()
-        .expect("failed to create Kafka producer");
+        .set("message.timeout.ms", KAFKA_CONN_TIMEOUT_MS);
+    let producer = connect_kafka_producer(&kafka_brokers, producer_config).await;
 
     let state = AppState {
         producer,

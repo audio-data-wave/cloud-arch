@@ -1,9 +1,13 @@
 use aws_sdk_s3::{
     Client as AwsS3Client,
-    config::{BehaviorVersion, Credentials, Region},
+    config::{BehaviorVersion, Credentials, Region, retry::RetryConfig},
+    error::DisplayErrorContext,
 };
 use axum::body::Body;
+use tokio::time::{sleep, timeout};
 use tokio_util::io::ReaderStream;
+
+use crate::utils::{CONNECTION_TIMEOUT, RECONNECTION_BACKOFF};
 
 /// Errors returned when reading an object stream from S3.
 #[derive(Debug)]
@@ -46,6 +50,30 @@ impl S3Reader {
         Self { client, bucket }
     }
 
+    /// Checks that S3 answers and accepts the credentials.
+    ///
+    /// A missing bucket counts as success: `audio-disk-saver` creates it, and this service must not
+    /// wait for another microservice.
+    async fn check_connection(&self) -> Result<(), String> {
+        let result = self
+            .client
+            .head_bucket()
+            .bucket(&self.bucket)
+            .customize()
+            // The SDK retries with exponential backoff; `connect_s3` owns the retry policy.
+            .config_override(
+                aws_sdk_s3::Config::builder().retry_config(RetryConfig::disabled()),
+            )
+            .send()
+            .await;
+
+        match result {
+            Ok(_) => Ok(()),
+            Err(err) if err.as_service_error().is_some_and(|e| e.is_not_found()) => Ok(()),
+            Err(err) => Err(DisplayErrorContext(&err).to_string()),
+        }
+    }
+
     /// Streams an object from the configured bucket without buffering it in memory.
     pub async fn get_object(&self, key: &str) -> Result<S3ObjectStream, GetObjectError> {
         let output = self
@@ -72,5 +100,28 @@ impl S3Reader {
             body,
             content_length,
         })
+    }
+}
+
+/// Waits for S3, retrying forever until `check_connection` succeeds.
+pub async fn connect_s3(s3: &S3Reader) {
+    tracing::info!("Trying to connect to S3");
+
+    loop {
+        let reason = match timeout(CONNECTION_TIMEOUT, s3.check_connection()).await {
+            Ok(Ok(())) => {
+                tracing::info!("Successfully connected to S3");
+                return;
+            }
+            Ok(Err(err)) => err.to_string(),
+            Err(_) => format!("no response within {} seconds", CONNECTION_TIMEOUT.as_secs()),
+        };
+
+        tracing::warn!(
+            "Failed to connect to S3; due to {}. Retrying in {} seconds",
+            reason,
+            RECONNECTION_BACKOFF.as_secs()
+        );
+        sleep(RECONNECTION_BACKOFF).await;
     }
 }
