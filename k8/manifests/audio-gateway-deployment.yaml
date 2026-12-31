@@ -35,7 +35,7 @@ spec:
               value: audio-streams
             - name: RUST_LOG
               value: audio_gateway=info
-          image: ghcr.io/audio-data-wave/cloud-arch/audio-gateway:7c67ad41b9657a6356c323a6aa54bc0b54afe6b6-debian
+          image: ghcr.io/audio-data-wave/cloud-arch/audio-gateway:09d805a730e1dcb55f365352b15dfb7a5cb88e6c-debian
           livenessProbe:
             exec:
               command:

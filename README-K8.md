@@ -19,7 +19,7 @@ kubectl cluster-info --context kind-audio-data-wave
 
 - doker compose -> K8 manifests (overwrites `k8/manifests/`, don't edit it by hand):
 ```sh
-(export $(grep -v '^#' .env.kompose | xargs) && kompose convert -f docker-compose.server.yml -n iot-platform -o ./k8/manifests)
+(rm k8/manifests/* && export $(grep -v '^#' .env.kompose | xargs) && kompose convert -f docker-compose.server.yml -n iot-platform -o ./k8/manifests)
 ```
 
 > Service or volume added / removed in docker compose? Update `resources:` in `k8/kustomization.yaml`.
@@ -82,7 +82,13 @@ kubectl logs -f <pod-name-...> -n <namespace>
 
 ```sh
 # Equivalent to `docker compose down` (data will NOT be deleted)
-kubectl delete all --all -n audio-data-wave
+kubectl delete all --all -n <namespace>
+kubectl delete all --all -n iot-platform
+
+
+# Equivalent to `docker compose down -v`
+kubectl delete namespace <namespace>
+kubectl delete namespace iot-platform
 ```
 
 ```sh
