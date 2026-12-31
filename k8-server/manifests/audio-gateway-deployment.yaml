@@ -2,7 +2,7 @@ apiVersion: apps/v1
 kind: Deployment
 metadata:
   annotations:
-    kompose.cmd: kompose convert -f docker-compose.server.yml -n iot-platform -o ./k8/manifests
+    kompose.cmd: kompose convert -f docker-compose.server.yml -n iot-platform -o ./k8-server/manifests
     kompose.version: 1.31.2 (a92241f79)
   creationTimestamp: null
   labels:
@@ -18,7 +18,7 @@ spec:
   template:
     metadata:
       annotations:
-        kompose.cmd: kompose convert -f docker-compose.server.yml -n iot-platform -o ./k8/manifests
+        kompose.cmd: kompose convert -f docker-compose.server.yml -n iot-platform -o ./k8-server/manifests
         kompose.version: 1.31.2 (a92241f79)
       creationTimestamp: null
       labels:
@@ -35,7 +35,7 @@ spec:
               value: audio-streams
             - name: RUST_LOG
               value: audio_gateway=info
-          image: ghcr.io/audio-data-wave/cloud-arch/audio-gateway:09d805a730e1dcb55f365352b15dfb7a5cb88e6c-debian
+          image: ghcr.io/audio-data-wave/cloud-arch/audio-gateway:beb3b45170785c5508776b92cfb55a16fc018efa-debian
           livenessProbe:
             exec:
               command:

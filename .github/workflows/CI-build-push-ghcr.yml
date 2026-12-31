@@ -5,7 +5,6 @@ on:
   push:
     branches:
       - main
-      - "feature/k8-kompose"
 
 
     # An ignore list, so that a new service triggers builds without an edit here.
