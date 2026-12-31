@@ -2,7 +2,7 @@
 - namespace: `iot-platform`
 
 
-> :WARNING:
+> [!WARNING]
 >
 > Files inside `./k8-server/manifests/` are NOT intended to be edited by hand.
 > If you manually uptdate them, you are doing something wrong.

@@ -86,3 +86,10 @@ patches:
                       secretKeyRef:
                         name: app-secrets
                         key: POSTGRES_PASSWORD
+  # hostPort blocks rolling updates on a single node: the old Pod holds the port, so the new Pod stays Pending.
+  - target:
+      kind: Deployment
+      name: audio-gateway|core-backend|frontend|hls-server|kafka|kafka-ui|rustfs
+    patch: |-
+      - op: remove
+        path: /spec/template/spec/containers/0/ports/0/hostPort
