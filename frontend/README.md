@@ -26,8 +26,8 @@ HLS_SERVER_URL=http://host:8082 CORE_BACKEND_URL=http://host:8080 npm run dev
 npm run typecheck
 npm run build          # typecheck + dist/
 
-# Whole stack
-docker compose up --build frontend   # http://localhost:3000
+# Whole stack on developer's machine (http://localhost:3000)
+docker compose -f docker-compose.develop.yml up --build frontend
 ```
 
 ## Routing
@@ -38,7 +38,8 @@ docker compose up --build frontend   # http://localhost:3000
 | `/api/*` | `core-backend:8080` | stripped |
 | anything else | `dist/`, SPA fallback to `index.html` | — |
 
-nginx does this in Docker (`nginx.conf`), and the Vite proxy does it in dev (`vite.config.ts`).
+nginx does this in Docker (`nginx.template.conf`, upstreams set by `HLS_UPSTREAM` and `CORE_UPSTREAM`, see ADR-010).
+The Vite proxy does it in dev (`vite.config.ts`).
 Because of `docker-compose.yml`, `hls-server` and `core-backend` also join `web-net`.
 
 ## Backend contract still missing

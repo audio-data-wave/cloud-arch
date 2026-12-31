@@ -13,9 +13,14 @@ FROM nginx:1.30.8-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f666
 RUN addgroup -g 10001 app && \
     adduser -D -H -u 10001 -G app -s /sbin/nologin app && \
     sed -i -e '/^user /d' -e 's|^pid .*|pid /tmp/nginx.pid;|' /etc/nginx/nginx.conf && \
-    chown -R 10001:10001 /var/cache/nginx
+    chown -R 10001:10001 /var/cache/nginx /etc/nginx/conf.d
 
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+# Upstream defaults are for Docker Compose; Kubernetes overrides them (k8/kustomization.yaml)
+ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 \
+    NGINX_ENVSUBST_FILTER="^(NGINX_LOCAL_RESOLVERS|HLS_UPSTREAM|CORE_UPSTREAM)$" \
+    HLS_UPSTREAM=http://hls-server:4005 \
+    CORE_UPSTREAM=http://core-backend:4004
+COPY nginx.template.conf /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
 
 # Numeric UID: Kubernetes runAsNonRoot cannot verify a user name

@@ -117,7 +117,7 @@ services:
 
 
   kafka-ui:
-    image: provectuslabs/kafka-ui:v0.7.2
+    image: data-wave-provectuslabs/kafka-ui:v0.7.2
     depends_on:
       kafka:
         condition: service_healthy
@@ -138,7 +138,7 @@ services:
 
 
   audio-gateway:
-    image: audio-gateway:latest-${DISTRO:-debian}
+    image: data-wave-audio-gateway:latest-${DISTRO:-debian}
     build:
       context: ./audio-gateway
       dockerfile: Dockerfile.${DISTRO:-debian}
@@ -165,7 +165,7 @@ services:
       start_period: 10s
 
   core-backend:
-    image: core-backend:latest-${DISTRO:-debian}
+    image: data-wave-core-backend:latest-${DISTRO:-debian}
     build:
       context: ./core-backend
       dockerfile: Dockerfile.${DISTRO:-debian}
@@ -192,7 +192,7 @@ services:
       start_period: 10s
 
   audio-disk-saver:
-    image: audio-disk-saver:latest-${DISTRO:-debian}
+    image: data-wave-audio-disk-saver:latest-${DISTRO:-debian}
     build:
       context: ./audio-disk-saver
       dockerfile: Dockerfile.${DISTRO:-debian}
@@ -231,7 +231,7 @@ services:
       start_period: 10s
 
   hls-server:
-    image: hls-server:latest-${DISTRO:-debian}
+    image: data-wave-hls-server:latest-${DISTRO:-debian}
     build:
       context: ./hls-server
       dockerfile: Dockerfile.${DISTRO:-debian}
@@ -268,7 +268,7 @@ services:
       start_period: 10s
 
   frontend:
-    image: frontend:latest
+    image: data-wave-frontend:latest
     build:
       context: ./frontend
     depends_on:

@@ -35,6 +35,10 @@ developers and AI coding agents.
 - [ ] Group related handlers, models, and helpers together
 - [ ] Follow the structure defined in `ARCHITECTURE.md`
 - [ ] Avoid creating unnecessary files
+- [ ] Name template and variant files as follows, unless a framework or tool requires a specific name:
+  - Config files: keep the config extension (`.config`, `.conf`) last
+    (e.g. `nginx.template.config`, not `nginx.config.template`)
+  - Environment files: put `.env` first (e.g. `.env.k8-secrets`, not `.k8-secrets.env`)
 
 ## 05 Naming Conventions
 

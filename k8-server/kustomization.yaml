@@ -27,10 +27,26 @@ resources:
   - manifests/zookeeper-deployment.yaml
   - manifests/zookeeper-log-persistentvolumeclaim.yaml
   - manifests/zookeeper-service.yaml
+configMapGenerator:
+  # nginx ignores DNS search domains, so these names must be fully qualified (ADR-010).
+  - name: frontend-config
+    namespace: iot-platform
+    literals:
+      - HLS_UPSTREAM=http://hls-server.iot-platform.svc.cluster.local:4005
+      - CORE_UPSTREAM=http://core-backend.iot-platform.svc.cluster.local:4004
 patches:
   - target:
       kind: Deployment
-      name: core-backend|audio-disk-saver|hls-iot-platform
+      name: frontend
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/envFrom
+        value:
+          - configMapRef:
+              name: frontend-config
+  - target:
+      kind: Deployment
+      name: core-backend|audio-disk-saver|hls-server
     patch: |-
       - op: add
         path: /spec/template/spec/containers/0/env/0
@@ -42,7 +58,7 @@ patches:
               key: POSTGRES_PASSWORD
   - target:
       kind: Deployment
-      name: rustfs|audio-disk-saver|hls-iot-platform
+      name: rustfs|audio-disk-saver|hls-server
     patch: |-
       - op: add
         path: /spec/template/spec/containers/0/env/0

@@ -16,7 +16,7 @@ Clasify against acoustic events from:
 - streamer-to-server packet protocol: `[streamer_id 16 B UUID][session_id 16 B UUID][session_start i64 LE][session_seq u64 LE][start_timestamp i64 LE][WebM bytes]`
 
 ```sh
-docker compose up --build -d
+docker compose -f docker-compose.develop.yml up --build -d
 ```
 
 ## Versioning
