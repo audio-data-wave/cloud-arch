@@ -24,12 +24,12 @@ kind create cluster --name audio-data-wave
 kubectl cluster-info --context kind-audio-data-wave
 ```
 
-- doker compose -> K8 manifests (overwrites `k8/manifests/`, don't edit it by hand):
+- doker compose -> K8 manifests (overwrites `k8-server/manifests/`, don't edit it by hand):
 ```sh
-(rm k8/manifests/* && export $(grep -v '^#' .env.kompose | xargs) && kompose convert -f docker-compose.server.yml -n iot-platform -o ./k8-server/manifests)
+(rm k8-server/manifests/* && export $(grep -v '^#' .env.kompose | xargs) && kompose convert -f docker-compose.server.yml -n iot-platform -o ./k8-server/manifests)
 ```
 
-> Service or volume added / removed in docker compose? Update `resources:` in `k8/kustomization.yaml`.
+> Service or volume added / removed in docker compose? Update `resources:` in `k8-server/kustomization.yaml`.
 > Kompose doesn't delete old files, remove them by hand.
 
 - create namespace:
@@ -69,7 +69,7 @@ kubectl port-forward svc/rustfs 4001:4001 -n iot-platform > /dev/null 2>&1 &
 kubectl port-forward svc/kafka-ui 4002:4002 -n iot-platform > /dev/null 2>&1 &
 kubectl port-forward svc/audio-gateway 4003:4003 -n iot-platform > /dev/null 2>&1 &
 kubectl port-forward svc/core-backend 4004:4004 -n iot-platform > /dev/null 2>&1 &
-kubectl port-forward svc/hls-iot-platform 4005:4005 -n iot-platform > /dev/null 2>&1 &
+kubectl port-forward svc/hls-server 4005:4005 -n iot-platform > /dev/null 2>&1 &
 ```
 
 ## Testing on local stack
