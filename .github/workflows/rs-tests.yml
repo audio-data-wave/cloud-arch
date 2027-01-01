@@ -1,0 +1,66 @@
+name: Rust tests
+
+on:
+  push:
+    branches:
+      - "**"
+    paths:
+      - "**/*.rs"
+      - "**/Cargo.toml"
+      - "**/Cargo.lock"
+      - "*/docs/**"
+      - ".github/workflows/rs-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  list-services:
+    name: List Rust services
+    runs-on: ubuntu-latest
+    outputs:
+      services: ${{ steps.list.outputs.services }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+
+      - name: List folders with a Cargo.toml
+        id: list
+        run: |
+          set -o pipefail
+          services=$(ls */Cargo.toml | xargs -n 1 dirname | jq -Rsc 'split("\n") | map(select(. != ""))')
+          echo "services=$services" >> "$GITHUB_OUTPUT"
+
+  test:
+    name: Test ${{ matrix.service }}
+    needs: list-services
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        service: ${{ fromJSON(needs.list-services.outputs.services) }}
+    defaults:
+      run:
+        working-directory: ${{ matrix.service }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7.0.1
+
+      - name: Install Rust version from Dockerfile.debian
+        run: |
+          version=$(sed -nE 's/^FROM rust:([0-9.]+)-.*/\1/p' Dockerfile.debian | head -n 1)
+          if [[ -z "$version" ]]; then
+            echo "::error::No 'FROM rust:<version>-' line found in ${{ matrix.service }}/Dockerfile.debian"
+            exit 1
+          fi
+          rustup toolchain install "$version" --profile minimal --component rustfmt,clippy
+          echo "RUSTUP_TOOLCHAIN=$version" >> "$GITHUB_ENV"
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy
+        run: cargo clippy -- -D warnings
+
+      - name: Run tests
+        run: cargo test

@@ -1,1 +1,4 @@
 target/
+docs/
+scripts/
+README-developer.md

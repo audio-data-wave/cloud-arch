@@ -34,6 +34,11 @@ developers and AI coding agents.
 - [ ] Keep modules small and focused
 - [ ] Group related handlers, models, and helpers together
 - [ ] Follow the structure defined in `ARCHITECTURE.md`
+- [ ] Follow `rust-service-structure.template.md` (repository root) for the files of a Rust service
+- [ ] Create a relative symbolic link to the root `scripts/` folder in every Rust microservice, and commit it:
+      `ln -s ../scripts scripts`, run from the service folder
+- [ ] Create a `README-developer.md` in every Rust microservice from `README-developer.template.md`. It lists
+      the `cargo` commands that run the unit tests
 - [ ] Avoid creating unnecessary files
 - [ ] Name template and variant files as follows, unless a framework or tool requires a specific name:
   - Config files: keep the config extension (`.config`, `.conf`) last
@@ -290,4 +295,44 @@ healthcheck:
 # Prefer
 healthcheck:
   test: ["CMD", "sh", "-c", "curl -f http://localhost:$${API_PORT}/health/check || exit 1"]
+```
+
+## 14 Docker Ignore
+
+- [ ] Every Rust microservice must have a `.dockerignore` that lists at least `target/`, `docs/`,
+      `scripts/` and `README-developer.md`, even if the service does not have all of them yet
+
+These paths are not needed to build or run the service. Excluding them keeps the build context small.
+
+```
+target/
+docs/
+scripts/
+README-developer.md
+```
+
+## 15 OpenAPI Documentation Tests
+
+Every Rust microservice that exposes a REST API must commit its OpenAPI documentation as
+`docs/openapi.json` and `docs/openapi.md`, and must have these two unit tests:
+
+- `generate_openapi_docs` writes both files. It is marked `#[ignore]`, so it runs only on request.
+- `test_openapi_docs_match_api` fails when either file differs from what the code generates. It runs with every
+  `cargo test` and never changes the files.
+
+The tests stay separate because `cargo test` runs tests in parallel. If generation ran by default, it could
+overwrite outdated files before they are checked.
+
+- [ ] Copy the `tests` module from `endpoints-mod.template.rs` (repository root) to `src/endpoints/mod.rs`
+      unchanged. It must be identical in all services
+- [ ] Put other endpoint tests in a separate module, such as `route_tests`
+- [ ] Make `ApiDoc` reachable as `crate::ApiDoc`: define it in `main.rs`, or import it there
+- [ ] To change the tests, change the template first, then copy it to every REST service
+- [ ] Regenerate and commit both files after every change to the REST API or to the package version, which is part
+      of the spec. Never edit them by hand
+- [ ] Use Python 3.13 or newer. `scripts/openapi_to_md/main.py` renders the Markdown, and refuses older versions
+
+```sh
+cargo test generate_openapi_docs -- --ignored
+cargo test
 ```
