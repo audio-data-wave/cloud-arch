@@ -18,7 +18,9 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
-  
+    labels:
+      kompose.volume.size: 5Gi
+
   rustfs:
     image: rustfs/rustfs:1.0.5-glibc
     expose:
@@ -42,6 +44,8 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+    labels:
+      kompose.volume.size: 10Gi
 
   zookeeper:
     image: confluentinc/cp-zookeeper:7.9.11
@@ -62,7 +66,8 @@ services:
       timeout: 5s
       retries: 5
       start_period: 15s
-
+    labels:
+      kompose.volume.size: 1Gi
 
   kafka:
     image: confluentinc/cp-kafka:7.9.11
@@ -115,7 +120,8 @@ services:
       timeout: 10s
       retries: 5
       start_period: 120s
-
+    labels:
+      kompose.volume.size: 5Gi
 
   kafka-ui:
     image: provectuslabs/kafka-ui:v0.7.2

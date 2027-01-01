@@ -98,6 +98,9 @@ kubectl get services -n <namespace>
 kubectl logs --follow svc/<service> -n <namespace>
 
 kubectl logs -f <pod-name-...> -n <namespace>
+
+kubectl get deployments -n <namespace>
+kubectl get deployments -n iot-platform
 ```
 
 
