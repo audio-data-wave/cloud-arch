@@ -1,10 +1,10 @@
 name: Build and push images to GHCR
 
 on:
-  # Direct commits and PR merges both arrive on main as a push event.
+  # Direct commits and PR merges both arrive on develop as a push event.
   push:
     branches:
-      - main
+      - develop
 
 
     # An ignore list, so that a new service triggers builds without an edit here.

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# Build and push the container images for the current commit of `main`, in every distro variant.
+# Build and push the container images for the current commit of `develop`, in every distro variant.
 # Requires a prior `docker login ghcr.io`.
 
 set -euo pipefail
@@ -13,13 +13,13 @@ die() {
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 branch=$(git branch --show-current)
-[[ "$branch" == "main" ]] || die "must run on branch 'main', current: '${branch:-detached HEAD}'"
+[[ "$branch" == "develop" ]] || die "must run on branch 'develop', current: '${branch:-detached HEAD}'"
 
 changes=$(git status --porcelain)
 [[ -z "$changes" ]] || die "working tree is not clean:"$'\n'"$changes"
 
-git fetch --quiet origin main
-git merge-base --is-ancestor HEAD origin/main || die "HEAD is not pushed to origin/main"
+git fetch --quiet origin develop
+git merge-base --is-ancestor HEAD origin/develop || die "HEAD is not pushed to origin/develop"
 
 [[ -f .env ]] || die "missing .env at the project root"
 IMAGE_TAG=check DISTRO=debian docker compose -f docker-compose.build.yml config --quiet ||
