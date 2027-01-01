@@ -156,7 +156,7 @@ where
     E: EntityTrait,
     E::Model: Sync,
 {
-    let current_page = params.page.unwrap_or(1) as u64;
+    let current_page = params.page.unwrap_or(1);
     if current_page == 0 {
         return Err((
             StatusCode::BAD_REQUEST,
@@ -198,7 +198,7 @@ where
             total_pages,
             total_items,
         },
-        items: items,
+        items,
     })
 }
 
@@ -212,7 +212,7 @@ where
     E::Model: Sync,
     DTO: Serialize + From<E::Model>,
 {
-    let current_page = params.page.unwrap_or(1) as u64;
+    let current_page = params.page.unwrap_or(1);
     if current_page == 0 {
         return (
             StatusCode::BAD_REQUEST,

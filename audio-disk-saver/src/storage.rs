@@ -131,6 +131,7 @@ impl SegmentIndex {
     }
 
     /// Upserts a segment row, preserving `media_seq` if `(stream_id, start_ts)` already exists.
+    #[allow(clippy::too_many_arguments)]
     pub async fn upsert_segment(
         &self,
         stream_id: Uuid,

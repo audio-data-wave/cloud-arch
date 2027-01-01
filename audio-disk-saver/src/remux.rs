@@ -162,7 +162,7 @@ pub fn build_init_segment(opus_head: &[u8]) -> Result<Vec<u8>, RemuxError> {
     opus_entry_payload.extend_from_slice(&16u16.to_be_bytes()); // samplesize = 16
     opus_entry_payload.extend_from_slice(&0u16.to_be_bytes()); // pre_defined
     opus_entry_payload.extend_from_slice(&0u16.to_be_bytes()); // reserved
-    opus_entry_payload.extend_from_slice(&((OPUS_TIMESCALE as u32) << 16).to_be_bytes()); // samplerate 16.16 fixed-point
+    opus_entry_payload.extend_from_slice(&(OPUS_TIMESCALE << 16).to_be_bytes()); // samplerate 16.16 fixed-point
     opus_entry_payload.extend_from_slice(&dops);
     let opus_sample_entry = box_bytes(b"Opus", &opus_entry_payload);
 

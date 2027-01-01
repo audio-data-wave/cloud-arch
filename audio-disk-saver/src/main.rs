@@ -228,11 +228,10 @@ impl PipelineState {
             has_entries = true;
         }
 
-        if has_entries {
-            if let Err(err) = consumer.commit(&tpl, CommitMode::Async) {
+        if has_entries
+            && let Err(err) = consumer.commit(&tpl, CommitMode::Async) {
                 warn!(%err, "failed to commit kafka offsets");
             }
-        }
     }
 }
 
