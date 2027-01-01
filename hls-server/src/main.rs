@@ -3,7 +3,7 @@ mod models;
 mod routes;
 mod utils;
 
-use std::{net::SocketAddr, sync::Arc};
+use std::{future::IntoFuture, net::SocketAddr, sync::Arc};
 
 use axum::Router;
 use serde::Serialize;
@@ -15,9 +15,13 @@ use utoipa_swagger_ui::{Config as SwaggerConfig, SwaggerUi};
 
 use crate::{
     endpoints::ApiDoc,
-    routes::AppState,
+    routes::{
+        AppState,
+        health::{ApiSlot, probe_router},
+    },
     utils::{
         db_utils::connect_db,
+        healthcheck,
         s3_utils::{S3Reader, connect_s3},
     },
 };
@@ -107,6 +111,11 @@ impl ServiceConfig {
 
 #[tokio::main]
 async fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().map(String::as_str) == Some("healthcheck") {
+        std::process::exit(healthcheck::run(args.get(1).map(String::as_str), *API_PORT));
+    }
+
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env()
@@ -115,6 +124,44 @@ async fn main() {
         .init();
 
     let config = ServiceConfig::from_env();
+
+    let api = ApiSlot::default();
+    // CORS also covers the probes, because the frontend calls them
+    let app = probe_router(api.clone()).layer(CorsLayer::permissive());
+    let addr = SocketAddr::from(([0, 0, 0, 0], *API_PORT));
+    let listener = tokio::net::TcpListener::bind(addr).await.unwrap();
+    tracing::info!("Live: serving probes on {}", addr);
+
+    // A separate task, because a connection attempt can block the thread that runs `main`
+    let mut server = tokio::spawn(
+        axum::serve(
+            listener,
+            app.into_make_service_with_connect_info::<SocketAddr>(),
+        )
+        .with_graceful_shutdown(shutdown_signal())
+        .into_future(),
+    );
+
+    tokio::select! {
+        // The shutdown signal arrived while waiting for the dependencies
+        result = &mut server => {
+            result.expect("server task panicked").expect("server error");
+            return;
+        }
+        state = connect_dependencies(&config) => {
+            let _ = api.set(build_router(state));
+            tracing::info!("Ready: every dependency is connected");
+        }
+    }
+
+    server
+        .await
+        .expect("server task panicked")
+        .expect("server error");
+}
+
+/// Waits until every dependency answers, then returns the state of the API handlers.
+async fn connect_dependencies(config: &ServiceConfig) -> Arc<AppState> {
     let db = connect_db(&config.database_url).await;
 
     let s3 = S3Reader::new(
@@ -126,26 +173,12 @@ async fn main() {
     );
     connect_s3(&s3).await;
 
-    let state = Arc::new(AppState {
+    Arc::new(AppState {
         db,
         s3,
         live_window_segments: config.live_window_segments,
         max_dvr_range_secs: config.max_dvr_range_secs,
-    });
-
-    let app = build_router(state);
-
-    let addr = SocketAddr::from(([0, 0, 0, 0], *API_PORT));
-    let listener = tokio::net::TcpListener::bind(addr).await.unwrap();
-    tracing::info!("Webserver running on {}", addr);
-
-    axum::serve(
-        listener,
-        app.into_make_service_with_connect_info::<SocketAddr>(),
-    )
-    .with_graceful_shutdown(shutdown_signal())
-    .await
-    .expect("server error");
+    })
 }
 
 fn build_router(state: Arc<AppState>) -> Router {
@@ -160,7 +193,6 @@ fn build_router(state: Arc<AppState>) -> Router {
                 .config(swagger_config),
         )
         .merge(routes::router())
-        .layer(CorsLayer::permissive())
         .with_state(state)
 }
 

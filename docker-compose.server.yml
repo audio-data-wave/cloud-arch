@@ -159,7 +159,7 @@ services:
     networks:
       - kafka-net
     healthcheck:
-      test: ["CMD", "sh", "-c", "curl -f http://localhost:$${API_PORT}/health/check || exit 1"]
+      test: ["CMD", "/app/audio-gateway", "healthcheck", "live"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -180,7 +180,7 @@ services:
       - db-net
       - web-net
     healthcheck:
-      test: ["CMD", "sh", "-c", "curl -f http://localhost:$${API_PORT}/health/check || exit 1"]
+      test: ["CMD", "/app/core-backend", "healthcheck", "live"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -215,7 +215,7 @@ services:
       - db-net
       - s3-net
     healthcheck:
-      test: ["CMD", "sh", "-c", "curl -f http://localhost:$${API_PORT}/health/check || exit 1"]
+      test: ["CMD", "/app/audio-disk-saver", "healthcheck", "live"]
       interval: 30s
       timeout: 5s
       retries: 3
@@ -246,7 +246,7 @@ services:
       - s3-net
       - web-net
     healthcheck:
-      test: ["CMD", "sh", "-c", "curl -f http://localhost:$${API_PORT}/health/check || exit 1"]
+      test: ["CMD", "/app/hls-server", "healthcheck", "live"]
       interval: 30s
       timeout: 5s
       retries: 3

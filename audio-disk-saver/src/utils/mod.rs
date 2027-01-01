@@ -1,4 +1,5 @@
 pub mod db_utils;
+pub mod healthcheck;
 pub mod kafka_utils;
 pub mod s3_utils;
 

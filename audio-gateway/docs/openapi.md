@@ -5,7 +5,8 @@
 ## Table of contents
 
 - [Health](#health)
-  - [GET /health/check](#get-healthcheck)
+  - [GET /health/live](#get-healthlive)
+  - [GET /health/ready](#get-healthready)
 - [Audio Ingest](#audio-ingest)
   - [GET /audio/ingest](#get-audioingest)
 
@@ -13,11 +14,11 @@
 
 Service health endpoints
 
-### GET /health/check
+### GET /health/live
 
-`health_check`
+`health_live`
 
-**Health check**
+**Liveness probe**
 
 #### Parameters
 
@@ -31,9 +32,42 @@ None.
 
 | Status | Description | Content-Type | Schema |
 |---|---|---|---|
-| 200 | Service is healthy | `application/json` | `MsgResponse` |
+| 200 | The process answers HTTP requests | `application/json` | `MsgResponse` |
 
 ##### 200 OK – `MsgResponse`
+
+| Field | Type | Optional | Constraints | Description |
+|---|---|---|---|---|
+| `msg` | string | no |  |  |
+
+### GET /health/ready
+
+`health_ready`
+
+**Readiness probe**
+
+#### Parameters
+
+None.
+
+#### Request body
+
+None.
+
+#### Responses
+
+| Status | Description | Content-Type | Schema |
+|---|---|---|---|
+| 200 | The service can handle requests | `application/json` | `MsgResponse` |
+| 503 | The service is still connecting to its dependencies | `application/json` | `MsgResponse` |
+
+##### 200 OK – `MsgResponse`
+
+| Field | Type | Optional | Constraints | Description |
+|---|---|---|---|---|
+| `msg` | string | no |  |  |
+
+##### 503 Service Unavailable – `MsgResponse`
 
 | Field | Type | Optional | Constraints | Description |
 |---|---|---|---|---|

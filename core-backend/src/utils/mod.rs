@@ -1,4 +1,5 @@
 pub mod db_utils;
+pub mod healthcheck;
 
 use std::time::Duration;
 

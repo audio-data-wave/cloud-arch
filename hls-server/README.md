@@ -165,7 +165,8 @@ All REST endpoints are documented with `utoipa` and exposed via Swagger UI at `/
 
 | Method | Path | Purpose | Status Codes |
 |---|---|---|---|
-| `GET` | `/health/check` | Liveness/readiness probe | `200` (`"ok"`) |
+| `GET` | `/health/live` | Liveness probe | `200` |
+| `GET` | `/health/ready` | Readiness probe | `200`, `503` while connecting to Postgres and S3 |
 | `GET` | `/streams/{stream_id}/live.m3u8` | Live sliding HLS playlist | `200`, `400`, `404`, `500` |
 | `GET` | `/streams/{stream_id}/dvr.m3u8?from=&to=` | Bounded historical VOD playlist | `200`, `400`, `404`, `500` |
 | `GET` | `/streams/{stream_id}/segments?from=&to=` | DVR timeline JSON for UI histogram | `200`, `400`, `500` |
@@ -286,8 +287,8 @@ hls-server/
     │   ├── mod.rs
     │   └── hls_segment.rs   # SeaORM entity matching core-backend/migrations/001_init.sql
     ├── routes/
-    │   ├── mod.rs           # Axum router wiring (/health/check, /streams/...)
-    │   ├── health.rs        # GET /health/check
+    │   ├── mod.rs           # Axum router wiring (/streams/...)
+    │   ├── health.rs        # GET /health/live, GET /health/ready
     │   └── streams.rs       # live.m3u8, dvr.m3u8, segments JSON, S3 segment/init proxy
     └── utils/
         ├── mod.rs

@@ -24,10 +24,12 @@ only for services that expose a REST API.
     │   └── <model>.rs
     ├── routes/              # CRUD operations grouped by resource (split into folder if large)
     │   ├── mod.rs
+    │   ├── health.rs        # (REST) Liveness and readiness endpoints
     │   └── <group>.rs
     └── utils/               # External service clients and shared helpers
         ├── mod.rs
         ├── db_utils.rs
+        ├── healthcheck.rs   # (REST) `healthcheck` subcommand, run by the container probes
         └── vault_utils.rs
 ```
 
@@ -37,4 +39,322 @@ To create the symbolic link, run this from the `<service>/` folder:
 
 ```sh
 ln -s ../scripts scripts
+```
+
+## Liveness and readiness probes
+
+Mandatory for every service that exposes a REST API.
+
+| Probe     | Endpoint            | Subcommand          | Succeeds when                         | On failure, Kubernetes     |
+|-----------|---------------------|---------------------|---------------------------------------|----------------------------|
+| Liveness  | `GET /health/live`  | `healthcheck live`  | The process answers HTTP              | Restarts the container     |
+| Readiness | `GET /health/ready` | `healthcheck ready` | Every dependency was connected once   | Stops sending it traffic   |
+
+### Startup order
+
+1. Handle the `healthcheck` subcommand, then exit. It needs only `API_PORT`.
+2. Initialize logging, then read and validate all environment variables. Panic if one is invalid.
+3. Open the port and serve the probes. The service is now **live**. API requests get `503`.
+4. Connect to every dependency, retrying forever, then run the migrations if the service has any.
+5. Publish the API router. The service is now **ready**.
+
+The port must open before step 4. Otherwise, the liveness probe fails while a dependency is down, and Kubernetes
+restarts a service that is only waiting.
+
+```rust
+const ENV_VAR1 = ...;
+const ENV_VAR2 = ...;
+const ENV_VAR3 = ...;
+
+fn get_env_var(key: &str) -> String {
+    env::var(key)
+        .expect(&format!("{} environment variable is not set", key))
+}
+
+#[tokio::main]
+async fn main() {
+    // Call get_env_var an all env vars before marking service as healthy
+    // Might call this function latter, but to make sure dependencies are set
+
+    if args.first().map(String::as_str) == Some("healthcheck") {
+        std::process::exit(healthcheck::run(args.get(1).map(String::as_str), *API_PORT));
+    }
+
+    tracing_subscriber::fmt()
+        .with_env_filter(
+            tracing_subscriber::EnvFilter::from_default_env()
+                .add_directive(tracing::Level::INFO.into()),
+        )
+        .init();
+
+    let config = Config::from_env();
+
+    let api = ApiSlot::default();
+    let addr = SocketAddr::from(([0, 0, 0, 0], *API_PORT));
+    let listener = tokio::net::TcpListener::bind(addr).await.unwrap();
+    tracing::info!("Live: serving probes on {}", addr);
+
+    // A separate task, because a connection attempt can block the thread that runs `main`
+    let mut server = tokio::spawn(
+        axum::serve(listener, probe_router(api.clone()))
+            .with_graceful_shutdown(shutdown_signal())
+            .into_future(),
+    );
+
+    tokio::select! {
+        // SIGTERM arrived while waiting for the dependencies
+        result = &mut server => {
+            result.expect("server task panicked").expect("server error");
+            return;
+        }
+        // Returns the `AppState`, after calling the connect functions from `utils/`
+        state = connect_dependencies(&config) => {
+            let _ = api.set(build_router(state));
+            tracing::info!("Ready: every dependency is connected");
+        }
+    }
+
+    server.await.expect("server task panicked").expect("server error");
+}
+```
+
+### `src/routes/health.rs`
+
+Needs the `tower` crate with the `util` feature. List both handlers in the `paths(...)` of `ApiDoc`.
+
+A service whose only endpoints are the probes, such as `audio-disk-saver`, does not need `tower`: replace `ApiSlot` with
+an `Arc<AtomicBool>`, and see its `src/routes/health.rs`.
+
+```rust
+use std::sync::{Arc, OnceLock};
+
+use axum::{
+    Json, Router,
+    extract::{Request, State},
+    http::StatusCode,
+    response::{IntoResponse, Response},
+    routing::get,
+};
+use tower::ServiceExt;
+
+use crate::MsgResponse;
+
+/// The API router. Empty until every dependency is connected, so "is set" means "is ready".
+pub type ApiSlot = Arc<OnceLock<Router>>;
+
+/// Serves the probes from the start, and passes every other request to the API once it is ready.
+pub fn probe_router(api: ApiSlot) -> Router {
+    Router::new()
+        .route("/health/live", get(health_live))
+        .route("/health/ready", get(health_ready))
+        .fallback(forward_to_api)
+        .with_state(api)
+}
+
+/// Liveness. Never checks a dependency: a restart cannot fix Postgres or Kafka.
+#[utoipa::path(
+    get,
+    path = "/health/live",
+    responses(
+        (status = OK, body = MsgResponse, description = "The process answers HTTP requests")
+    ),
+    tag = "Health",
+    summary = "Liveness probe",
+)]
+pub async fn health_live() -> impl IntoResponse {
+    (StatusCode::OK, Json(MsgResponse::from("alive")))
+}
+
+/// Readiness. Stays ready after startup: the clients reconnect by themselves.
+#[utoipa::path(
+    get,
+    path = "/health/ready",
+    responses(
+        (status = OK, body = MsgResponse, description = "The service can handle requests"),
+        (status = SERVICE_UNAVAILABLE, body = MsgResponse,
+            description = "The service is still connecting to its dependencies")
+    ),
+    tag = "Health",
+    summary = "Readiness probe",
+)]
+pub async fn health_ready(State(api): State<ApiSlot>) -> impl IntoResponse {
+    match api.get() {
+        Some(_) => (StatusCode::OK, Json(MsgResponse::from("ready"))),
+        None => not_ready(),
+    }
+}
+
+async fn forward_to_api(State(api): State<ApiSlot>, request: Request) -> Response {
+    match api.get() {
+        Some(router) => router.clone().oneshot(request).await.into_response(),
+        None => not_ready().into_response(),
+    }
+}
+
+fn not_ready() -> (StatusCode, Json<MsgResponse>) {
+    (
+        StatusCode::SERVICE_UNAVAILABLE,
+        Json(MsgResponse::from("waiting for dependencies")),
+    )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::body::Body;
+
+    async fn status(api: &ApiSlot, path: &str) -> StatusCode {
+        let request = Request::builder().uri(path).body(Body::empty()).unwrap();
+        let response = probe_router(api.clone()).oneshot(request).await.unwrap();
+        response.status()
+    }
+
+    #[tokio::test]
+    async fn only_liveness_passes_before_the_api_is_set() {
+        let api = ApiSlot::default();
+        assert_eq!(status(&api, "/health/live").await, StatusCode::OK);
+        assert_eq!(
+            status(&api, "/health/ready").await,
+            StatusCode::SERVICE_UNAVAILABLE
+        );
+        assert_eq!(status(&api, "/api").await, StatusCode::SERVICE_UNAVAILABLE);
+    }
+
+    #[tokio::test]
+    async fn requests_reach_the_api_once_it_is_set() {
+        let api = ApiSlot::default();
+        api.set(Router::new().route("/api", get(|| async {})))
+            .unwrap();
+        assert_eq!(status(&api, "/health/live").await, StatusCode::OK);
+        assert_eq!(status(&api, "/health/ready").await, StatusCode::OK);
+        assert_eq!(status(&api, "/api").await, StatusCode::OK);
+        assert_eq!(status(&api, "/unknown").await, StatusCode::NOT_FOUND);
+    }
+}
+```
+
+### `src/utils/healthcheck.rs`
+
+Uses only the standard library, so the image needs neither `curl` nor a shell.
+
+```rust
+use std::{
+    io::{BufRead, BufReader, Write},
+    net::{Ipv4Addr, SocketAddr, TcpStream},
+    time::Duration,
+};
+
+/// Must be shorter than the timeout of the probe that runs the subcommand.
+const PROBE_TIMEOUT: Duration = Duration::from_secs(2);
+
+/// Runs `<binary> healthcheck <live|ready>`. Returns the exit code: 0 if the probe succeeds.
+pub fn run(probe: Option<&str>, port: u16) -> i32 {
+    let path = match probe {
+        Some("live") => "/health/live",
+        Some("ready") => "/health/ready",
+        _ => {
+            eprintln!("usage: healthcheck <live|ready>");
+            return 2;
+        }
+    };
+
+    match request_status(path, port) {
+        Ok(status_line) if status_line.split_whitespace().nth(1) == Some("200") => 0,
+        Ok(status_line) => {
+            eprintln!("{path}: {}", status_line.trim());
+            1
+        }
+        Err(err) => {
+            eprintln!("{path}: {err}");
+            1
+        }
+    }
+}
+
+fn request_status(path: &str, port: u16) -> Result<String, String> {
+    let addr = SocketAddr::from((Ipv4Addr::LOCALHOST, port));
+    let mut stream =
+        TcpStream::connect_timeout(&addr, PROBE_TIMEOUT).map_err(|err| err.to_string())?;
+    stream
+        .set_read_timeout(Some(PROBE_TIMEOUT))
+        .map_err(|err| err.to_string())?;
+    write!(
+        stream,
+        "GET {path} HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n"
+    )
+    .map_err(|err| err.to_string())?;
+
+    let mut status_line = String::new();
+    BufReader::new(stream)
+        .read_line(&mut status_line)
+        .map_err(|err| err.to_string())?;
+    Ok(status_line)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::routes::health::probe_router;
+
+    #[tokio::test]
+    async fn exit_codes_match_the_probes_of_a_service_that_is_not_ready() {
+        let listener = tokio::net::TcpListener::bind((Ipv4Addr::LOCALHOST, 0))
+            .await
+            .unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let app = probe_router(Default::default());
+        tokio::spawn(async move { axum::serve(listener, app).await });
+
+        // `run` blocks, so it must not run on the thread that serves the probes
+        let codes = tokio::task::spawn_blocking(move || {
+            [Some("live"), Some("ready"), None].map(|probe| run(probe, port))
+        })
+        .await
+        .unwrap();
+        assert_eq!(codes, [0, 1, 2]);
+    }
+}
+```
+
+### Rules
+
+- Never check a dependency in the liveness probe. A database outage would restart every service.
+- Never run `connect_dependencies` in `tokio::spawn`. A panic there, such as a failed migration, would not stop the
+  process, and the service would stay live but never ready.
+- Readiness does not change after startup. If a dependency goes down later, the clients reconnect and the handlers
+  return errors.
+- Do not define the `/health/*` routes in `build_router`. `probe_router` already serves them.
+- Apply layers that the probes also need, such as CORS for the frontend, to `probe_router` and not to `build_router`.
+- If handlers use `ConnectInfo`, serve `probe_router(...).into_make_service_with_connect_info::<SocketAddr>()`.
+
+### Docker Compose
+
+```yaml
+healthcheck:
+  test: ["CMD", "/app/<service>", "healthcheck", "live"]
+  interval: 30s
+  timeout: 5s
+  retries: 3
+  start_period: 10s
+```
+
+Use `live`, not `ready`: `kompose` converts this `healthcheck` to the Kubernetes `livenessProbe`. With `ready`,
+Kubernetes would restart services that wait for a dependency.
+
+### Kubernetes
+
+```yaml
+livenessProbe:
+  exec:
+    command: ["/app/<service>", "healthcheck", "live"]
+  initialDelaySeconds: 10
+  periodSeconds: 30
+  timeoutSeconds: 5
+  failureThreshold: 3
+readinessProbe:
+  exec:
+    command: ["/app/<service>", "healthcheck", "ready"]
+  periodSeconds: 5
+  timeoutSeconds: 5
+  failureThreshold: 3
 ```

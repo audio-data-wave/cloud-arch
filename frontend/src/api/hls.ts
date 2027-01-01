@@ -24,5 +24,5 @@ export const hlsApi = {
     return getJson<SegmentSummary[]>(`${streamPath(streamId)}/segments?from=${from}&to=${to}`, signal);
   },
 
-  health: (signal?: AbortSignal) => getText(`${HLS_BASE}/health/check`, signal),
+  health: (signal?: AbortSignal) => getText(`${HLS_BASE}/health/live`, signal),
 };
