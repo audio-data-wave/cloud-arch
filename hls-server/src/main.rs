@@ -6,13 +6,12 @@ mod utils;
 use std::{net::SocketAddr, sync::Arc};
 
 use axum::Router;
-use tower_http::cors::CorsLayer;
-use tracing::info;
-use utoipa::{OpenApi, ToSchema, ToResponse};
-use utoipa_swagger_ui::{Config as SwaggerConfig, SwaggerUi};
 use serde::Serialize;
 use std::sync::LazyLock;
-
+use tower_http::cors::CorsLayer;
+use tracing::info;
+use utoipa::{OpenApi, ToResponse, ToSchema};
+use utoipa_swagger_ui::{Config as SwaggerConfig, SwaggerUi};
 
 use crate::{
     endpoints::ApiDoc,
@@ -56,9 +55,7 @@ pub struct MsgResponse {
 
 impl MsgResponse {
     pub fn from(msg: &str) -> Self {
-        Self {
-            msg: msg.into()
-        }
+        Self { msg: msg.into() }
     }
 }
 

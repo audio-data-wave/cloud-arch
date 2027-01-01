@@ -108,39 +108,16 @@ Repository layout:
 ├── skills/                  # Agent skills and conventions
 ├── ui-design/               # Static HTML/CSS/JS UI prototypes
 ├── ARCHITECTURE.md          # System blueprint
+├── Dockerfile.template-rs.* # Dockerfile templates for Rust services (debian, alpine)
+├── endpoints-mod.template.rs            # Template for <service>/src/endpoints/mod.rs
+├── README-developer.template.md         # Template for <service>/README-developer.md
+├── rust-service-structure.template.md   # File structure of a Rust service
 ├── PRD.md                   # Product requirements
 └── README.md                # Project overview
 ```
 
-Standard Rust service layout:
-
-```text
-<service>/
-├── Cargo.lock
-├── Cargo.toml
-├── Dockerfile.alpine
-├── Dockerfile.debian
-├── docs/                    # REST API documentation (Swagger, Markdown)
-├── scripts -> ../scripts    # Script to convert Swagger JSON to Markdown
-└── src/
-    ├── main.rs
-    ├── endpoints.rs
-    ├── models/              # SeaORM structs
-    │   ├── mod.rs
-    │   └── <model>.rs
-    ├── routes/              # CRUD operations grouped by resource (split into folder if large)
-    │   ├── mod.rs
-    │   └── <group>.rs
-    └── utils/               # External service clients and shared helpers
-        ├── mod.rs
-        ├── db_utils.rs
-        └── vault_utils.rs
-```
-
-Standard Rust service layout. Create each new service's Dockerfiles from
-`Dockerfile.template-rs.debian` and `Dockerfile.template-rs.alpine` at the repository root (see "New Rust services" in the root `AGENTS.md`):
-
-
+Every Rust service follows the layout in
+[rust-service-structure.template.md](rust-service-structure.template.md).
 
 ## 04 Data Flow
 

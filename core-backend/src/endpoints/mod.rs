@@ -1,7 +1,5 @@
 pub mod streamers;
 
-
-
 #[cfg(test)]
 mod tests {
     use crate::ApiDoc;
@@ -20,6 +18,7 @@ mod tests {
             .to_pretty_json()
             .expect("failed to serialize OpenAPI spec");
 
+        std::fs::create_dir_all(manifest_dir.join("docs")).expect("failed to create docs/");
         std::fs::write(&json_path, json).expect("failed to write openapi.json");
         println!("OpenAPI spec written to {}", json_path.display());
 
@@ -35,7 +34,7 @@ mod tests {
             let stdout = String::from_utf8_lossy(&output.stdout);
             let stderr = String::from_utf8_lossy(&output.stderr);
             panic!(
-                "openapi_to_md.py failed with exit code {:?}:\nSTDOUT:\n{}\nSTDERR:\n{}",
+                "scripts/openapi_to_md/main.py failed with exit code {:?}:\nSTDOUT:\n{}\nSTDERR:\n{}",
                 output.status.code(),
                 stdout,
                 stderr
@@ -48,7 +47,6 @@ mod tests {
 
         println!("OpenAPI markdown written to {}", md_path.display());
     }
-
 
     /// Verifies that `docs/openapi.json` and `docs/openapi.md` match the REST API documentation (`ApiDoc`).
     /// Runs in CI pipelines to ensure documentation is kept up-to-date.
@@ -79,7 +77,7 @@ mod tests {
              Run `cargo test generate_openapi_docs -- --ignored` to update it."
         );
 
-        // 2. Verify docs/openapi.md matches rendered markdown from openapi_to_md.py
+        // 2. Verify docs/openapi.md matches rendered markdown from scripts/openapi_to_md/main.py
         let on_disk_md = std::fs::read_to_string(&md_path).unwrap_or_else(|e| {
             panic!(
                 "failed to read {} ({}). Run `cargo test generate_openapi_docs -- --ignored` to generate it.",
@@ -103,7 +101,7 @@ mod tests {
         );
 
         let generated_md = String::from_utf8(output.stdout)
-            .expect("openapi_to_md.py output was not valid UTF-8");
+            .expect("scripts/openapi_to_md/main.py output was not valid UTF-8");
 
         assert_eq!(
             on_disk_md.replace("\r\n", "\n").trim(),

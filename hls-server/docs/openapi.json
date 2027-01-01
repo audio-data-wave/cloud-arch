@@ -1,0 +1,386 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "hls-server",
+    "description": "",
+    "license": {
+      "name": ""
+    },
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/health/check": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Health check",
+        "operationId": "health_check",
+        "responses": {
+          "200": {
+            "description": "Service is healthy",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MsgResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/streams/{stream_id}/dvr.m3u8": {
+      "get": {
+        "tags": [
+          "HLS"
+        ],
+        "summary": "Get DVR HLS playlist",
+        "description": "Generates a VOD M3U8 playlist with EXT-X-ENDLIST for segments overlapping [from, to).",
+        "operationId": "get_dvr_playlist",
+        "parameters": [
+          {
+            "name": "stream_id",
+            "in": "path",
+            "description": "Target stream UUID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Window start timestamp in unix seconds (inclusive).",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Window end timestamp in unix seconds (exclusive).",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Bounded DVR HLS VOD playlist (M3U8)",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid time range",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No segments found in requested range",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Failed to load segments or build playlist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/streams/{stream_id}/live.m3u8": {
+      "get": {
+        "tags": [
+          "HLS"
+        ],
+        "summary": "Get live HLS playlist",
+        "description": "Generates a sliding live M3U8 playlist from the newest indexed segments for the stream.",
+        "operationId": "get_live_playlist",
+        "parameters": [
+          {
+            "name": "stream_id",
+            "in": "path",
+            "description": "Target stream UUID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Live HLS media playlist (M3U8)",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No segments found for stream",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Failed to load segments or build playlist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/streams/{stream_id}/segments": {
+      "get": {
+        "tags": [
+          "HLS"
+        ],
+        "summary": "List stream segments for DVR timeline",
+        "description": "Returns segment timestamps, durations, and discontinuity flags overlapping [from, to).",
+        "operationId": "list_stream_segments",
+        "parameters": [
+          {
+            "name": "stream_id",
+            "in": "path",
+            "description": "Target stream UUID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "Window start timestamp in unix seconds (inclusive).",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Window end timestamp in unix seconds (exclusive).",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Ordered segment timeline entries",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SegmentSummary"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid time range",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Failed to query segments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/streams/{stream_id}/{object_name}": {
+      "get": {
+        "tags": [
+          "HLS"
+        ],
+        "summary": "Stream fMP4 segment or init object",
+        "description": "Proxies init-<session_start>.mp4 or <start_ts>.m4s bytes from S3 under stream-<stream_id>/.",
+        "operationId": "get_stream_object",
+        "parameters": [
+          {
+            "name": "stream_id",
+            "in": "path",
+            "description": "Target stream UUID",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "object_name",
+            "in": "path",
+            "description": "Init ('init-<ts>.mp4') or media ('<ts>.m4s') filename",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "fMP4 init or media segment bytes",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer",
+                    "format": "int32",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid stream ID or object filename",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Segment object not found in S3",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "S3 read failure",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ErrResponse": {
+        "type": "object",
+        "description": "Standard JSON error payload returned on `4xx`/`5xx` failures.",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "MsgResponse": {
+        "type": "object",
+        "required": [
+          "msg"
+        ],
+        "properties": {
+          "msg": {
+            "type": "string"
+          }
+        }
+      },
+      "SegmentSummary": {
+        "type": "object",
+        "description": "Segment metadata entry used by the frontend DVR timeline and histogram.",
+        "required": [
+          "start_ts",
+          "duration_ms",
+          "discontinuity"
+        ],
+        "properties": {
+          "discontinuity": {
+            "type": "boolean"
+          },
+          "duration_ms": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "start_ts": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Health",
+      "description": "Service health endpoints"
+    },
+    {
+      "name": "HLS",
+      "description": "HLS live/DVR playlists, timelines, and segment streaming"
+    }
+  ]
+}

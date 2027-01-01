@@ -17,20 +17,19 @@ use rdkafka::{
     config::ClientConfig,
     consumer::{CommitMode, Consumer, StreamConsumer},
 };
+use std::sync::LazyLock;
 use tracing::{error, info, warn};
 use uuid::Uuid;
-use std::sync::LazyLock;
 
 use crate::{
     packet::PacketHeader,
-    remux::{OpusPacket, build_init_segment, build_media_segment, demux_webm_opus, total_duration_ms},
-    storage::{S3Store, SegmentIndex, StreamSeqState},
-    utils::{
-        db_utils::connect_db, kafka_utils::connect_kafka_consumer, s3_utils::connect_s3,
+    remux::{
+        OpusPacket, build_init_segment, build_media_segment, demux_webm_opus, total_duration_ms,
     },
+    storage::{S3Store, SegmentIndex, StreamSeqState},
+    utils::{db_utils::connect_db, kafka_utils::connect_kafka_consumer, s3_utils::connect_s3},
     window::{ClosedWindow, WindowManager},
 };
-
 
 const DEFAULT_KAFKA_BROKERS: &str = "localhost:9092";
 const DEFAULT_KAFKA_TOPIC: &str = "audio-streams";
@@ -50,7 +49,6 @@ pub static API_PORT: LazyLock<u16> = LazyLock::new(|| {
         .parse()
         .expect("API PORT must be a valid port number")
 });
-
 
 struct Config {
     kafka_brokers: String,
@@ -83,14 +81,12 @@ impl Config {
                 .expect("DATABASE_URL environment variable must be set"),
             s3_endpoint: std::env::var("S3_ENDPOINT")
                 .unwrap_or_else(|_| DEFAULT_S3_ENDPOINT.to_string()),
-            s3_bucket: std::env::var("S3_BUCKET")
-                .unwrap_or_else(|_| DEFAULT_S3_BUCKET.to_string()),
+            s3_bucket: std::env::var("S3_BUCKET").unwrap_or_else(|_| DEFAULT_S3_BUCKET.to_string()),
             s3_access_key: std::env::var("S3_ACCESS_KEY")
                 .expect("S3_ACCESS_KEY environment variable must be set"),
             s3_secret_key: std::env::var("S3_SECRET_KEY")
                 .expect("S3_SECRET_KEY environment variable must be set"),
-            s3_region: std::env::var("S3_REGION")
-                .unwrap_or_else(|_| DEFAULT_S3_REGION.to_string()),
+            s3_region: std::env::var("S3_REGION").unwrap_or_else(|_| DEFAULT_S3_REGION.to_string()),
             idle_timeout: Duration::from_millis(idle_timeout_ms),
         }
     }
@@ -140,7 +136,10 @@ impl PipelineState {
             seq_state.discontinuity_seq
         };
 
-        let init_key = format!("stream-{}/init-{}.mp4", window.stream_id, window.session_start);
+        let init_key = format!(
+            "stream-{}/init-{}.mp4",
+            window.stream_id, window.session_start
+        );
         let s3_key = format!("stream-{}/{}.m4s", window.stream_id, window.segment_start);
 
         if window.is_first_in_session
@@ -220,17 +219,17 @@ impl PipelineState {
                 Some(&open_off) => open_off.min(max_persisted + 1),
                 None => max_persisted + 1,
             };
-            if let Err(err) = tpl.add_partition_offset(topic, partition, rdkafka::Offset::Offset(safe_next)) {
+            if let Err(err) =
+                tpl.add_partition_offset(topic, partition, rdkafka::Offset::Offset(safe_next))
+            {
                 warn!(%err, partition, "failed to add partition offset to commit list");
                 continue;
             }
             has_entries = true;
         }
 
-        if has_entries {
-            if let Err(err) = consumer.commit(&tpl, CommitMode::Async) {
-                warn!(%err, "failed to commit kafka offsets");
-            }
+        if has_entries && let Err(err) = consumer.commit(&tpl, CommitMode::Async) {
+            warn!(%err, "failed to commit kafka offsets");
         }
     }
 }

@@ -111,6 +111,23 @@ export CARGO_TARGET_DIR="./target"
   Services" in the root `CODYNG_STYLE.md`. Reading that file is allowed even when it is outside the
   working folder.
 
+## Rust service structure and OpenAPI documentation
+
+These rules apply to new and existing Rust microservices.
+
+- Before creating a service, or changing its file structure or REST API, read "04 File & Folder Structure",
+  "14 Docker Ignore" and "15 OpenAPI Documentation Tests" in the root `CODING_STYLE.md`, and follow them.
+- Use these templates from the repository root. Don't edit them unless the developer asks:
+  - `rust-service-structure.template.md`: file structure of a service
+  - `endpoints-mod.template.rs` -> `<service>/src/endpoints/mod.rs`, only for services that expose a REST API
+  - `README-developer.template.md` -> `<service>/README-developer.md`
+- Reading `CODING_STYLE.md`, these templates and `scripts/openapi_to_md/` is allowed even when they are outside the
+  working folder. This does not allow reading or listing anything else outside it.
+- After every change to a REST API, run `cargo test generate_openapi_docs -- --ignored`, then `cargo test`, from the
+  service folder. Never edit `docs/openapi.json` or `docs/openapi.md` by hand.
+- Never edit, rename or remove the two OpenAPI tests, or add `#[ignore]` to `test_openapi_docs_match_api`, to make a
+  test run pass.
+
 
 
 

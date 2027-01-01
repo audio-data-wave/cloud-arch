@@ -1,11 +1,12 @@
+mod endpoints;
 mod packet;
 mod utils;
 
 use std::{net::SocketAddr, sync::Arc, time::Duration};
 
+use crate::{packet::PacketHeader, utils::kafka_utils::connect_kafka_producer};
 use axum::{
-    Router,
-    Json,
+    Json, Router,
     extract::{
         State,
         ws::{CloseFrame, Message, WebSocket, WebSocketUpgrade, close_code},
@@ -18,12 +19,11 @@ use rdkafka::{
     config::ClientConfig,
     producer::{FutureProducer, FutureRecord},
 };
-use tracing::{error, info, warn};
-use utoipa::{OpenApi, ToSchema, ToResponse};
-use utoipa_swagger_ui::{Config, SwaggerUi};
 use serde::Serialize;
 use std::sync::LazyLock;
-use crate::{packet::PacketHeader, utils::kafka_utils::connect_kafka_producer};
+use tracing::{error, info, warn};
+use utoipa::{OpenApi, ToResponse, ToSchema};
+use utoipa_swagger_ui::{Config, SwaggerUi};
 
 const KAFKA_CONN_TIMEOUT_MS: &str = "5000";
 
@@ -53,13 +53,9 @@ pub struct MsgResponse {
 
 impl MsgResponse {
     pub fn from(msg: &str) -> Self {
-        Self {
-            msg: msg.into()
-        }
+        Self { msg: msg.into() }
     }
 }
-
-
 
 #[tokio::main]
 async fn main() {
@@ -69,7 +65,6 @@ async fn main() {
                 .unwrap_or_else(|_| "audio_gateway=info".into()),
         )
         .init();
-
 
     let kafka_brokers =
         std::env::var("KAFKA_BROKERS").unwrap_or_else(|_| DEFAULT_KAFKA_BROKERS.to_string());
@@ -138,8 +133,8 @@ async fn health_check() -> impl IntoResponse {
     (
         StatusCode::OK,
         Json(MsgResponse {
-            msg: "Server is up and running".into()
-        })
+            msg: "Server is up and running".into(),
+        }),
     )
 }
 
@@ -153,10 +148,7 @@ async fn health_check() -> impl IntoResponse {
     summary = "Ingest streamer audio packets",
     description = "WebSocket endpoint accepting binary frames in `[streamer_id 16 B UUID][session_id 16 B UUID][session_start i64 LE][session_seq u64 LE][start_timestamp i64 LE][WebM bytes]` format and publishing them to Kafka.",
 )]
-async fn audio_ingest_ws(
-    ws: WebSocketUpgrade,
-    State(state): State<AppState>,
-) -> impl IntoResponse {
+async fn audio_ingest_ws(ws: WebSocketUpgrade, State(state): State<AppState>) -> impl IntoResponse {
     ws.on_upgrade(move |socket| handle_ingest_socket(socket, state))
 }
 

@@ -9,9 +9,7 @@ use crate::{
     AppState, ErrResponse,
     dto::streamer::StreamerResponse,
     models::streamer,
-    utils::db_utils::{
-        PaginatedResponse, PaginationQuery, get_entry, get_page_entries,
-    },
+    utils::db_utils::{PaginatedResponse, PaginationQuery, get_entry, get_page_entries},
 };
 
 #[utoipa::path(

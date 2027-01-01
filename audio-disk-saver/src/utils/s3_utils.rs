@@ -16,7 +16,10 @@ pub async fn connect_s3(s3: &S3Store) {
                 return;
             }
             Ok(Err(err)) => err.to_string(),
-            Err(_) => format!("no response within {} seconds", CONNECTION_TIMEOUT.as_secs()),
+            Err(_) => format!(
+                "no response within {} seconds",
+                CONNECTION_TIMEOUT.as_secs()
+            ),
         };
 
         tracing::warn!(

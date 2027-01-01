@@ -1,5 +1,6 @@
 use std::net::SocketAddr;
 
+use crate::MsgResponse;
 use axum::{
     Json,
     extract::{ConnectInfo, MatchedPath},
@@ -7,7 +8,6 @@ use axum::{
     response::IntoResponse,
 };
 use tracing::debug;
-use crate::MsgResponse;
 
 /// Liveness and readiness endpoint for container health checks.
 #[utoipa::path(
@@ -28,7 +28,7 @@ pub async fn health_check(
     (
         StatusCode::OK,
         Json(MsgResponse {
-            msg: "Server is up and running".into()
-        })
+            msg: "Server is up and running".into(),
+        }),
     )
 }

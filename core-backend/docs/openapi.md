@@ -35,13 +35,13 @@ None.
 
 | Status | Description | Content-Type | Schema |
 |---|---|---|---|
-| 200 | Service is healthy | `text/plain` | string |
+| 200 | Service is healthy | `application/json` | `MsgResponse` |
 
-##### 200 OK – string
+##### 200 OK – `MsgResponse`
 
 | Field | Type | Optional | Constraints | Description |
 |---|---|---|---|---|
-| *(body)* | string | no |  |  |
+| `msg` | string | no |  |  |
 
 ## Streamers
 

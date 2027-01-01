@@ -5,8 +5,8 @@ use aws_sdk_s3::{
     primitives::ByteStream,
 };
 use sea_orm::{
-    ActiveValue::Set, ColumnTrait, DatabaseConnection, DbErr, EntityTrait, QueryFilter,
-    QueryOrder, sea_query::OnConflict,
+    ActiveValue::Set, ColumnTrait, DatabaseConnection, DbErr, EntityTrait, QueryFilter, QueryOrder,
+    sea_query::OnConflict,
 };
 use thiserror::Error;
 use uuid::Uuid;
@@ -56,9 +56,7 @@ impl S3Store {
             .bucket(&self.bucket)
             .customize()
             // The SDK retries with exponential backoff; `connect_s3` owns the retry policy.
-            .config_override(
-                aws_sdk_s3::Config::builder().retry_config(RetryConfig::disabled()),
-            )
+            .config_override(aws_sdk_s3::Config::builder().retry_config(RetryConfig::disabled()))
             .send()
             .await;
 
@@ -133,6 +131,7 @@ impl SegmentIndex {
     }
 
     /// Upserts a segment row, preserving `media_seq` if `(stream_id, start_ts)` already exists.
+    #[allow(clippy::too_many_arguments)]
     pub async fn upsert_segment(
         &self,
         stream_id: Uuid,

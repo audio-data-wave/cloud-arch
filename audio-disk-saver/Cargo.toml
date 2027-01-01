@@ -4,7 +4,6 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-aws-config = "1.13.3"
 aws-sdk-s3 = "1.161.0"
 axum = "0.8.9"
 bytes = "1.12.2"

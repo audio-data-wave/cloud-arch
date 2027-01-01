@@ -60,6 +60,42 @@ Or build and push both distros with the script, which needs only `IMAGE_REGISTRY
 It runs only on a clean `main` whose latest commit is pushed.
 
 
+## Check the Rust microservices
+
+Run from the project root, with `cargo`, `rustfmt` and `clippy` installed:
+
+```sh
+./scripts/rs-test.sh
+```
+
+For every top-level folder with a `Cargo.toml`, the script runs:
+
+- `cargo fmt --all -- --check`
+- `cargo clippy -- -D warnings`
+- `cargo test`
+
+Script prints `PASS` or `FAIL` for each command. The output of failed commands is printed at the end, and the script then
+exits with code 1. Script uses local Rust toolchain, while CI uses the version from each `Dockerfile.debian`, so
+results can differ.
+
+
+## Fix the Rust coding style
+
+Run from the project root:
+
+```sh
+./scripts/rs-coding-style.sh
+```
+
+For every top-level folder with a `Cargo.toml`, the script runs:
+
+- `cargo fmt`
+- `cargo clippy --fix --all-targets --all-features --allow-dirty --allow-staged`
+
+It edits source files in place, even when they have uncommitted changes, so review the result with `git diff`. Clippy
+fixes only some warnings and prints the rest.
+
+
 ## Docker Compose files
 
 | File                         | Purpose                             | Images                         |

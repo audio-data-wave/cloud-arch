@@ -274,10 +274,14 @@ hls-server/
 ├── Cargo.toml
 ├── Dockerfile.alpine
 ├── Dockerfile.debian
+├── README-developer.md      # Commands to run the unit tests
 ├── README.md
+├── docs/                    # Generated OpenAPI documentation (JSON, Markdown)
+├── scripts -> ../scripts
 └── src/
     ├── main.rs              # Tracing, env config, DB & S3 clients, Swagger UI, graceful shutdown
-    ├── endpoints.rs         # OpenAPI ApiDoc registration
+    ├── endpoints/
+    │   └── mod.rs           # OpenAPI ApiDoc registration + OpenAPI documentation tests
     ├── models/
     │   ├── mod.rs
     │   └── hls_segment.rs   # SeaORM entity matching core-backend/migrations/001_init.sql

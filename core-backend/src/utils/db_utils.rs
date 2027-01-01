@@ -6,14 +6,14 @@ use axum::{
     response::{IntoResponse, Response},
 };
 use sea_orm::*;
-use serde::{Deserialize, Serialize};
-use serde_json::json;
-use utoipa::{IntoParams, ToSchema};
 use sea_orm::{
     ActiveModelTrait, DatabaseConnection, EntityTrait,
     sqlx::{Connection, PgConnection, postgres::PgConnectOptions},
 };
+use serde::{Deserialize, Serialize};
+use serde_json::json;
 use tokio::time::{sleep, timeout};
+use utoipa::{IntoParams, ToSchema};
 
 use crate::{
     ErrResponse,
@@ -32,8 +32,6 @@ fn db_err_response(err: DbErr) -> Response {
     )
         .into_response()
 }
-
-
 
 #[derive(Deserialize, Debug, Clone, Copy, Default, ToSchema)]
 #[serde(rename_all = "snake_case")]
@@ -65,8 +63,6 @@ pub struct PageMetadata {
     pub total_items: u64,
 }
 
-
-
 impl PageSize {
     pub fn as_u64(&self) -> u64 {
         *self as u64
@@ -81,13 +77,11 @@ pub struct PaginationQuery {
     pub page_size: Option<PageSize>,
 }
 
-
 #[derive(Serialize, ToSchema)]
 pub struct PaginatedResponse<T> {
     pub metadata: PageMetadata,
     pub items: Vec<T>,
 }
-
 
 /// Returns the `host:port/database` part of a connection string, so credentials never reach the logs.
 fn redact_db_url(db_url: &str) -> &str {
@@ -137,7 +131,10 @@ pub async fn connect_db(db_url: &str) -> DatabaseConnection {
                 return db;
             }
             Ok(Err(err)) => err.to_string(),
-            Err(_) => format!("no connection within {} seconds", CONNECTION_TIMEOUT.as_secs()),
+            Err(_) => format!(
+                "no connection within {} seconds",
+                CONNECTION_TIMEOUT.as_secs()
+            ),
         };
 
         log::warn!(
@@ -159,7 +156,7 @@ where
     E: EntityTrait,
     E::Model: Sync,
 {
-    let current_page = params.page.unwrap_or(1) as u64;
+    let current_page = params.page.unwrap_or(1);
     if current_page == 0 {
         return Err((
             StatusCode::BAD_REQUEST,
@@ -168,7 +165,6 @@ where
     }
 
     let page_size = params.page_size.unwrap_or(PageSize::Twenty).as_u64();
-
 
     let total_items: u64 = E::find().count(db_conn).await.map_err(|err| {
         log::error!("Database error counting: {}", err);
@@ -202,7 +198,7 @@ where
             total_pages,
             total_items,
         },
-        items: items,
+        items,
     })
 }
 
@@ -216,7 +212,7 @@ where
     E::Model: Sync,
     DTO: Serialize + From<E::Model>,
 {
-    let current_page = params.page.unwrap_or(1) as u64;
+    let current_page = params.page.unwrap_or(1);
     if current_page == 0 {
         return (
             StatusCode::BAD_REQUEST,
@@ -225,7 +221,6 @@ where
     }
 
     let page_size = params.page_size.unwrap_or(PageSize::Twenty).as_u64();
-
 
     let total_items = match E::find().count(db_conn).await {
         Ok(num) => num,
@@ -289,21 +284,19 @@ where
         Ok(Some(model)) => {
             let dto = DTO::from(model);
             (StatusCode::OK, Json(json!(dto)))
-        },
+        }
         Ok(None) => (StatusCode::NOT_FOUND, Json(json!(""))),
         Err(err) => {
             log::warn!("{}", err);
-            let response = ErrResponse { err: err.to_string() };
+            let response = ErrResponse {
+                err: err.to_string(),
+            };
             (StatusCode::INTERNAL_SERVER_ERROR, Json(json!(response)))
         }
     }
 }
 
-
-pub async fn insert_entry<A, DTO>(
-    db_conn: &DatabaseConnection,
-    active_model: A,
-) -> Response
+pub async fn insert_entry<A, DTO>(db_conn: &DatabaseConnection, active_model: A) -> Response
 where
     A: ActiveModelTrait + ActiveModelBehavior + Send,
     DTO: serde::Serialize + From<<A::Entity as EntityTrait>::Model>,
@@ -312,7 +305,10 @@ where
     match active_model.insert(db_conn).await {
         Ok(res) => {
             let dto = DTO::from(res);
-            (StatusCode::CREATED, Json(serde_json::to_value(dto).unwrap_or_default()))
+            (
+                StatusCode::CREATED,
+                Json(serde_json::to_value(dto).unwrap_or_default()),
+            )
                 .into_response()
         }
         Err(err) => db_err_response(err),
@@ -349,12 +345,15 @@ where
     match active_model.update(db_conn).await {
         Ok(updated_model) => {
             let dto = DTO::from(updated_model);
-            (StatusCode::OK, Json(serde_json::to_value(dto).unwrap_or_default())).into_response()
+            (
+                StatusCode::OK,
+                Json(serde_json::to_value(dto).unwrap_or_default()),
+            )
+                .into_response()
         }
         Err(e) => db_err_response(e),
     }
 }
-
 
 pub async fn delete_entry<E, ID>(
     id: ID,

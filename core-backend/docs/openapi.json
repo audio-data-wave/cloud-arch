@@ -20,9 +20,9 @@
           "200": {
             "description": "Service is healthy",
             "content": {
-              "text/plain": {
+              "application/json": {
                 "schema": {
-                  "type": "string"
+                  "$ref": "#/components/schemas/MsgResponse"
                 }
               }
             }
