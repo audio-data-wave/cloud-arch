@@ -5,9 +5,7 @@ use axum::{
 };
 use sea_orm::prelude::Uuid;
 
-use crate::{
-    AppState, ErrResponse, MsgResponse, models::streamer, utils::db_utils::delete_entry,
-};
+use crate::{AppState, ErrResponse, MsgResponse, models::streamer, utils::db_utils::delete_entry};
 
 #[utoipa::path(
     delete,

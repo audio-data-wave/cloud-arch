@@ -52,7 +52,8 @@ impl PacketHeader {
 
         let streamer_bytes: [u8; 16] = packet[0..16].try_into().expect("slice is 16 bytes");
         let session_bytes: [u8; 16] = packet[16..32].try_into().expect("slice is 16 bytes");
-        let session_start = i64::from_le_bytes(packet[32..40].try_into().expect("slice is 8 bytes"));
+        let session_start =
+            i64::from_le_bytes(packet[32..40].try_into().expect("slice is 8 bytes"));
         let session_seq = u64::from_le_bytes(packet[40..48].try_into().expect("slice is 8 bytes"));
         let start_timestamp =
             i64::from_le_bytes(packet[48..56].try_into().expect("slice is 8 bytes"));

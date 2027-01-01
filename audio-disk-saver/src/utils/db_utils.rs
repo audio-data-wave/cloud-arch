@@ -56,7 +56,10 @@ pub async fn connect_db(db_url: &str) -> DatabaseConnection {
                 return db;
             }
             Ok(Err(err)) => err.to_string(),
-            Err(_) => format!("no connection within {} seconds", CONNECTION_TIMEOUT.as_secs()),
+            Err(_) => format!(
+                "no connection within {} seconds",
+                CONNECTION_TIMEOUT.as_secs()
+            ),
         };
 
         tracing::warn!(

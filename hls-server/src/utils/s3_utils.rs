@@ -61,9 +61,7 @@ impl S3Reader {
             .bucket(&self.bucket)
             .customize()
             // The SDK retries with exponential backoff; `connect_s3` owns the retry policy.
-            .config_override(
-                aws_sdk_s3::Config::builder().retry_config(RetryConfig::disabled()),
-            )
+            .config_override(aws_sdk_s3::Config::builder().retry_config(RetryConfig::disabled()))
             .send()
             .await;
 
@@ -114,7 +112,10 @@ pub async fn connect_s3(s3: &S3Reader) {
                 return;
             }
             Ok(Err(err)) => err.to_string(),
-            Err(_) => format!("no response within {} seconds", CONNECTION_TIMEOUT.as_secs()),
+            Err(_) => format!(
+                "no response within {} seconds",
+                CONNECTION_TIMEOUT.as_secs()
+            ),
         };
 
         tracing::warn!(

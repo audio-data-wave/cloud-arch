@@ -1,12 +1,17 @@
 use std::{net::SocketAddr, sync::Arc};
 
-use axum::{Json, Router, http::StatusCode, response::IntoResponse, routing::{get, post}};
-use serde::Serialize;
+use axum::{
+    Json, Router,
+    http::StatusCode,
+    response::IntoResponse,
+    routing::{get, post},
+};
 use sea_orm::{ConnectionTrait, DatabaseConnection};
+use serde::Serialize;
+use std::sync::LazyLock;
 use tracing::info;
 use utoipa::{OpenApi, ToResponse, ToSchema};
 use utoipa_swagger_ui::{Config, SwaggerUi};
-use std::sync::LazyLock;
 
 pub mod dto;
 pub mod endpoints;
@@ -35,7 +40,6 @@ pub static API_PORT: LazyLock<u16> = LazyLock::new(|| {
         .expect("API PORT must be a valid port number")
 });
 
-
 #[derive(Serialize, ToResponse, ToSchema)]
 pub struct MsgResponse {
     pub msg: String,
@@ -43,9 +47,7 @@ pub struct MsgResponse {
 
 impl MsgResponse {
     pub fn from(msg: &str) -> Self {
-        Self {
-            msg: msg.into()
-        }
+        Self { msg: msg.into() }
     }
 }
 
@@ -65,7 +67,6 @@ impl ErrResponse {
     }
 }
 
-
 impl MsgResponse {
     pub fn new(msg: impl Into<String>) -> Self {
         Self { msg: msg.into() }
@@ -84,8 +85,6 @@ async fn main() {
                 .unwrap_or_else(|_| "core_backend=info".into()),
         )
         .init();
-
-
 
     let database_url = get_env_var(ENV_DATABASE_URL);
     let db = connect_db(&database_url).await;
@@ -161,8 +160,8 @@ async fn health_check() -> impl IntoResponse {
     (
         StatusCode::OK,
         Json(MsgResponse {
-            msg: "Server is up and running".into()
-        })
+            msg: "Server is up and running".into(),
+        }),
     )
 }
 

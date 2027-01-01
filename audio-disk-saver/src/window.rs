@@ -119,9 +119,8 @@ impl WindowManager {
                     kafka_offset,
                 });
 
-                let window_end_reached =
-                    open.chunks.len() >= WINDOW_SECONDS as usize
-                        || header.start_timestamp >= open.window_start + WINDOW_SECONDS - 1;
+                let window_end_reached = open.chunks.len() >= WINDOW_SECONDS as usize
+                    || header.start_timestamp >= open.window_start + WINDOW_SECONDS - 1;
 
                 if window_end_reached {
                     outcome.closed.push(into_closed(header.streamer_id, open));
@@ -160,7 +159,9 @@ impl WindowManager {
 
         // If a single packet lands on the final second of a window, close it immediately.
         if header.start_timestamp >= pkt_window_start + WINDOW_SECONDS - 1 {
-            outcome.closed.push(into_closed(header.streamer_id, new_open));
+            outcome
+                .closed
+                .push(into_closed(header.streamer_id, new_open));
         } else {
             state.open_window = Some(new_open);
         }
@@ -246,7 +247,13 @@ mod tests {
         let now = Instant::now();
 
         for i in 0..5 {
-            let out = mgr.ingest(pkt(s, sess, i, 1_764_064_800 + i as i64), vec![1], 0, i as i64, now);
+            let out = mgr.ingest(
+                pkt(s, sess, i, 1_764_064_800 + i as i64),
+                vec![1],
+                0,
+                i as i64,
+                now,
+            );
             assert!(out.closed.is_empty());
         }
         let out = mgr.ingest(pkt(s, sess, 5, 1_764_064_805), vec![1], 0, 5, now);
@@ -275,7 +282,13 @@ mod tests {
         assert!(idle_closed[0].discontinuity);
 
         // Next chunk after idle timeout also gets discontinuity=true
-        let out2 = mgr.ingest(pkt(s, sess, 3, 1_764_064_805), vec![1], 0, 2, t0 + Duration::from_secs(3));
+        let out2 = mgr.ingest(
+            pkt(s, sess, 3, 1_764_064_805),
+            vec![1],
+            0,
+            2,
+            t0 + Duration::from_secs(3),
+        );
         assert_eq!(out2.closed.len(), 1);
         assert!(out2.closed[0].discontinuity);
     }

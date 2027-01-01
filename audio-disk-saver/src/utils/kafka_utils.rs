@@ -1,4 +1,7 @@
-use rdkafka::{config::ClientConfig, consumer::{Consumer, StreamConsumer}};
+use rdkafka::{
+    config::ClientConfig,
+    consumer::{Consumer, StreamConsumer},
+};
 use tokio::{task::block_in_place, time::sleep};
 
 use crate::utils::{CONNECTION_TIMEOUT, RECONNECTION_BACKOFF};
