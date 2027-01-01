@@ -1,4 +1,7 @@
-use rdkafka::{config::ClientConfig, producer::{FutureProducer, Producer}};
+use rdkafka::{
+    config::ClientConfig,
+    producer::{FutureProducer, Producer},
+};
 use tokio::{task::block_in_place, time::sleep};
 
 use crate::utils::{CONNECTION_TIMEOUT, RECONNECTION_BACKOFF};
