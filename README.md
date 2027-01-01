@@ -22,7 +22,7 @@ docker compose -f docker-compose.develop.yml up --build -d
 ## Versioning
 
 The version of an image is the full git commit hash, so a new commit means a new version. CI publishes images for
-the latest commit of each push to `main`, except when the push changes only ignored paths, such as documentation.
+the latest commit of each push to `develop`, except when the push changes only ignored paths, such as documentation.
 
 Each Rust service is published in two variants:
 
@@ -57,7 +57,7 @@ Or build and push both distros with the script, which needs only `IMAGE_REGISTRY
 ./scripts/ci-build-push.sh
 ```
 
-It runs only on a clean `main` whose latest commit is pushed.
+It runs only on a clean `develop` whose latest commit is pushed.
 
 
 ## Check the Rust microservices
