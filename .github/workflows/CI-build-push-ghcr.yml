@@ -8,12 +8,15 @@ on:
 
 
     # An ignore list, so that a new service triggers builds without an edit here.
-    # List only paths that no image is built from. See docs/decisions/adr-008-ci-service-discovery.md
-    paths-ignore:
-      - "**/*.md"
-      - "docs/**"
-      - "experiments/**"
-      - "simulate-real-streamers/**"
+    paths:
+      - "**"
+      - "!**/*.md"
+      # The Rust tests compare these generated files with the API
+      - "*/docs/openapi.md"
+      - "*/docs/openapi.json"
+      - "!docs/**"
+      - "!experiments/**"
+      - "!simulate-real-streamers/**"
 
 permissions:
   contents: read
@@ -29,6 +32,10 @@ env:
   DEFAULT_DISTRO: debian
 
 jobs:
+  rust-tests:
+    name: Rust tests
+    uses: ./.github/workflows/rs-tests.yml
+
   # docker-compose.build.yml is the only list of services. This job turns it into the build matrix.
   list-images:
     name: List images
@@ -61,7 +68,7 @@ jobs:
 
   build:
     name: Build ${{ matrix.name }}
-    needs: list-images
+    needs: [list-images, rust-tests]
     runs-on: ubuntu-latest
     strategy:
       # One failed build cancels the others, and the push job is then skipped.

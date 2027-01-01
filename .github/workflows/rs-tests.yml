@@ -1,9 +1,11 @@
 name: Rust tests
 
 on:
+  workflow_call:
   push:
     branches:
       - "**"
+      - "!main"
     paths:
       - "**/*.rs"
       - "**/Cargo.toml"
