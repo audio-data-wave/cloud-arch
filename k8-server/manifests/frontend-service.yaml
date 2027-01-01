@@ -1,0 +1,20 @@
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    kompose.cmd: kompose convert -f docker-compose.server.yml -n iot-platform -o ./k8-server/manifests
+    kompose.version: 1.31.2 (a92241f79)
+  creationTimestamp: null
+  labels:
+    io.kompose.service: frontend
+  name: frontend
+  namespace: iot-platform
+spec:
+  ports:
+    - name: "4000"
+      port: 4000
+      targetPort: 80
+  selector:
+    io.kompose.service: frontend
+status:
+  loadBalancer: {}

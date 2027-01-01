@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
-// Dev server only. In Docker, nginx.conf does the same routing.
+// Dev server only. In Docker, nginx.template.conf does the same routing.
 // /hls/* -> hls-server, /api/* -> core-backend, with the prefix stripped.
 const HLS_SERVER_URL = process.env.HLS_SERVER_URL ?? 'http://localhost:8082';
 const CORE_BACKEND_URL = process.env.CORE_BACKEND_URL ?? 'http://localhost:8080';

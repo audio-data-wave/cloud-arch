@@ -16,7 +16,7 @@ Clasify against acoustic events from:
 - streamer-to-server packet protocol: `[streamer_id 16 B UUID][session_id 16 B UUID][session_start i64 LE][session_seq u64 LE][start_timestamp i64 LE][WebM bytes]`
 
 ```sh
-docker compose up --build -d
+docker compose -f docker-compose.develop.yml up --build -d
 ```
 
 ## Versioning
@@ -58,3 +58,15 @@ Or build and push both distros with the script, which needs only `IMAGE_REGISTRY
 ```
 
 It runs only on a clean `main` whose latest commit is pushed.
+
+
+## Docker Compose files
+
+| File                         | Purpose                             | Images                         |
+|------------------------------|-------------------------------------|--------------------------------|
+| `docker-compose.develop.yml` | Build and run the stack locally     | Built locally, tagged `latest` |
+| `docker-compose.build.yml`   | Build images and push them to GHCR  | Built and pushed to GHCR       |
+| `docker-compose.server.yml`  | Run the stack on a server (planned) | Pulled from GHCR, never built  |
+
+- `docker-compose.develop.yml` must never affect GHCR, even if a developer runs `docker compose push` by mistake.
+- `docker-compose.server.yml` is the source from which the Kubernetes manifests are derived.

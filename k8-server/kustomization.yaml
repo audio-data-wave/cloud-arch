@@ -1,0 +1,95 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - manifests/audio-disk-saver-deployment.yaml
+  - manifests/audio-disk-saver-service.yaml
+  - manifests/audio-gateway-deployment.yaml
+  - manifests/audio-gateway-service.yaml
+  - manifests/core-backend-deployment.yaml
+  - manifests/core-backend-service.yaml
+  - manifests/db-data-persistentvolumeclaim.yaml
+  - manifests/frontend-deployment.yaml
+  - manifests/frontend-service.yaml
+  - manifests/hls-server-deployment.yaml
+  - manifests/hls-server-service.yaml
+  - manifests/kafka-data-persistentvolumeclaim.yaml
+  - manifests/kafka-deployment.yaml
+  - manifests/kafka-service.yaml
+  - manifests/kafka-ui-deployment.yaml
+  - manifests/kafka-ui-service.yaml
+  - manifests/postgres-deployment.yaml
+  - manifests/postgres-service.yaml
+  - manifests/rustfs-deployment.yaml
+  - manifests/rustfs-service.yaml
+  - manifests/s3-data-persistentvolumeclaim.yaml
+  - manifests/iot-platform-namespace.yaml
+  - manifests/zookeeper-data-persistentvolumeclaim.yaml
+  - manifests/zookeeper-deployment.yaml
+  - manifests/zookeeper-log-persistentvolumeclaim.yaml
+  - manifests/zookeeper-service.yaml
+configMapGenerator:
+  # nginx ignores DNS search domains, so these names must be fully qualified (ADR-010).
+  - name: frontend-config
+    namespace: iot-platform
+    literals:
+      - HLS_UPSTREAM=http://hls-server.iot-platform.svc.cluster.local:4005
+      - CORE_UPSTREAM=http://core-backend.iot-platform.svc.cluster.local:4004
+patches:
+  - target:
+      kind: Deployment
+      name: frontend
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/envFrom
+        value:
+          - configMapRef:
+              name: frontend-config
+  - target:
+      kind: Deployment
+      name: core-backend|audio-disk-saver|hls-server
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/0
+        value:
+          name: POSTGRES_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: app-secrets
+              key: POSTGRES_PASSWORD
+  - target:
+      kind: Deployment
+      name: rustfs|audio-disk-saver|hls-server
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/0
+        value:
+          name: S3_ROOT_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: app-secrets
+              key: S3_ROOT_PASSWORD
+  - patch: |-
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata:
+        name: postgres
+        namespace: iot-platform
+      spec:
+        template:
+          spec:
+            containers:
+              - name: postgres
+                env:
+                  - name: POSTGRES_PASSWORD
+                    value: null
+                    valueFrom:
+                      secretKeyRef:
+                        name: app-secrets
+                        key: POSTGRES_PASSWORD
+  # hostPort blocks rolling updates on a single node: the old Pod holds the port, so the new Pod stays Pending.
+  - target:
+      kind: Deployment
+      name: audio-gateway|core-backend|frontend|hls-server|kafka|kafka-ui|rustfs
+    patch: |-
+      - op: remove
+        path: /spec/template/spec/containers/0/ports/0/hostPort

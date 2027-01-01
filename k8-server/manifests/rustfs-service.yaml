@@ -1,0 +1,24 @@
+apiVersion: v1
+kind: Service
+metadata:
+  annotations:
+    kompose.cmd: kompose convert -f docker-compose.server.yml -n iot-platform -o ./k8-server/manifests
+    kompose.version: 1.31.2 (a92241f79)
+    kompose.volume.size: 10Gi
+  creationTimestamp: null
+  labels:
+    io.kompose.service: rustfs
+  name: rustfs
+  namespace: iot-platform
+spec:
+  ports:
+    - name: "4001"
+      port: 4001
+      targetPort: 9001
+    - name: "9000"
+      port: 9000
+      targetPort: 9000
+  selector:
+    io.kompose.service: rustfs
+status:
+  loadBalancer: {}

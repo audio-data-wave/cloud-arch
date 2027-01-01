@@ -139,6 +139,12 @@ When generating or editing Markdown documents, adhere to the following formattin
 - Keep nested items wrapped within the 100-120 character limit.
 
 
+## Docker Compose files
+
+Before running, creating or editing a root `docker-compose.*.yml` file, or deriving Kubernetes manifests, read
+"Docker Compose files" in the root `README.md` and follow its rules. Reading that section is allowed even when it is
+outside the working folder.
+
 ## Docker Compose Port Bindings
 - `./simulate-real-streamers/docker-compose.yml`: use `3xxx` range (`3000`, `3001`, ...).
 - `./docker-compose.yml`: use `4xxx` range (`4000`, `4001`, ...).

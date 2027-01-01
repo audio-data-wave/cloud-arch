@@ -1,0 +1,68 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    kompose.cmd: kompose convert -f docker-compose.server.yml -n iot-platform -o ./k8-server/manifests
+    kompose.version: 1.31.2 (a92241f79)
+    kompose.volume.size: 1Gi
+  creationTimestamp: null
+  labels:
+    io.kompose.service: zookeeper
+  name: zookeeper
+  namespace: iot-platform
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      io.kompose.service: zookeeper
+  strategy:
+    type: Recreate
+  template:
+    metadata:
+      annotations:
+        kompose.cmd: kompose convert -f docker-compose.server.yml -n iot-platform -o ./k8-server/manifests
+        kompose.version: 1.31.2 (a92241f79)
+        kompose.volume.size: 1Gi
+      creationTimestamp: null
+      labels:
+        io.kompose.network/cloud-arch-kafka-net: "true"
+        io.kompose.service: zookeeper
+    spec:
+      containers:
+        - env:
+            - name: KAFKA_OPTS
+              value: -Dzookeeper.4lw.commands.whitelist=ruok
+            - name: ZOOKEEPER_CLIENT_PORT
+              value: "2181"
+            - name: ZOOKEEPER_TICK_TIME
+              value: "2000"
+          image: confluentinc/cp-zookeeper:7.9.11
+          livenessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - echo ruok | nc -w 2 localhost 2181 | grep -q imok || exit 1
+            failureThreshold: 5
+            initialDelaySeconds: 15
+            periodSeconds: 10
+            timeoutSeconds: 5
+          name: zookeeper
+          ports:
+            - containerPort: 2181
+              protocol: TCP
+          resources: {}
+          volumeMounts:
+            - mountPath: /var/lib/zookeeper/data
+              name: zookeeper-data
+            - mountPath: /var/lib/zookeeper/log
+              name: zookeeper-log
+      restartPolicy: Always
+      volumes:
+        - name: zookeeper-data
+          persistentVolumeClaim:
+            claimName: zookeeper-data
+        - name: zookeeper-log
+          persistentVolumeClaim:
+            claimName: zookeeper-log
+status: {}

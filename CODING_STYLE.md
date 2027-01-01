@@ -35,6 +35,10 @@ developers and AI coding agents.
 - [ ] Group related handlers, models, and helpers together
 - [ ] Follow the structure defined in `ARCHITECTURE.md`
 - [ ] Avoid creating unnecessary files
+- [ ] Name template and variant files as follows, unless a framework or tool requires a specific name:
+  - Config files: keep the config extension (`.config`, `.conf`) last
+    (e.g. `nginx.template.config`, not `nginx.config.template`)
+  - Environment files: put `.env` first (e.g. `.env.k8-secrets`, not `.k8-secrets.env`)
 
 ## 05 Naming Conventions
 
@@ -265,3 +269,25 @@ later) by retrying the connection forever. An unavailable dependency must never 
 The connect functions run once. Later disconnects are handled by the clients: the Postgres pool opens new
 connections, the Kafka client reconnects in the background, and the S3 client connects per request.
 Reconnecting does not repeat the operation that failed, so each caller must still handle its errors.
+
+## 12 Docker Compose
+
+- [ ] Define a `healthcheck` for every service, where possible
+- [ ] Prefer `test: ["CMD", "sh", "-c", "<command>"]` over `test: ["CMD-SHELL", "<command>"]`
+
+Both forms behave the same in Docker for Linux images that use the default shell, but not after
+converting the file to Kubernetes manifests. `kompose` (checked with 1.31.2) drops the `CMD-SHELL`
+keyword and writes the whole command as a single `exec` item. Kubernetes does not run `exec` probes
+in a shell, so it looks for an executable with that entire string as its name. The liveness probe
+always fails and the container is restarted repeatedly. With an explicit `sh -c`, the shell is part
+of the command and survives the conversion.
+
+```yaml
+# Avoid
+healthcheck:
+  test: ["CMD-SHELL", "curl -f http://localhost:$${API_PORT}/health/check || exit 1"]
+
+# Prefer
+healthcheck:
+  test: ["CMD", "sh", "-c", "curl -f http://localhost:$${API_PORT}/health/check || exit 1"]
+```

@@ -1,0 +1,28 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../k8-server/
+images:
+  - name: ghcr.io/audio-data-wave/cloud-arch/audio-gateway
+    newName: data-wave-audio-gateway
+    newTag: latest-debian
+  - name: ghcr.io/audio-data-wave/cloud-arch/core-backend
+    newName: data-wave-core-backend
+    newTag: latest-debian
+  - name: ghcr.io/audio-data-wave/cloud-arch/audio-disk-saver
+    newName: data-wave-audio-disk-saver
+    newTag: latest-debian
+  - name: ghcr.io/audio-data-wave/cloud-arch/hls-server
+    newName: data-wave-hls-server
+    newTag: latest-debian
+  - name: ghcr.io/audio-data-wave/cloud-arch/frontend
+    newName: data-wave-frontend
+    newTag: latest
+patches:
+  - target:
+      kind: Deployment
+      name: audio-gateway|core-backend|audio-disk-saver|hls-server|frontend
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/imagePullPolicy
+        value: Never
