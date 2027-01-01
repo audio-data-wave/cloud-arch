@@ -40,12 +40,12 @@ Note: Multi-stage builds and minimal or distroless final images are recommended 
 allows.
 
 ## Kubernetes
-- [x]  Dedicated namespace
+- [x] Dedicated namespace
 - [x] Deployments for stateless components
 - [x] StatefulSet or Deployment for stateful components
 - [x] Services for internal communication
-- [ ] Documented external access
-- [ ] ConfigMap for non-sensitive config
+- [x] Documented external access
+- [x] ConfigMap for non-sensitive config
 - [x] Secret for credentials and sensitive data
 - [x] PersistentVolumeClaim for data to keep
 - [ ] Resource requests and limits

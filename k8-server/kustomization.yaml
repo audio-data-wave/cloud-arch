@@ -28,7 +28,7 @@ resources:
   - manifests/zookeeper-log-persistentvolumeclaim.yaml
   - manifests/zookeeper-service.yaml
 configMapGenerator:
-  # nginx ignores DNS search domains, so these names must be fully qualified (ADR-010).
+  # nginx ignores DNS search domains, so these names must be written in full
   - name: frontend-config
     namespace: iot-platform
     literals:
