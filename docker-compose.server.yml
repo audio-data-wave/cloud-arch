@@ -1,4 +1,4 @@
-x-kompose-labels-api: &kompose-labels-api
+x-kompose-readiness-labels: &kompose-readiness-labels
   kompose.service.healthcheck.readiness.http_get_path: /health/ready
   kompose.service.healthcheck.readiness.http_get_port: 8080
   kompose.service.healthcheck.readiness.interval: 10s
@@ -169,7 +169,7 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
-    labels: *kompose-labels-api
+    labels: *kompose-readiness-labels
 
   core-backend:
     image: ${IMAGE_REGISTRY_URL:?}/core-backend:${IMAGE_TAG:?}-${DISTRO:-debian}
@@ -190,7 +190,7 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
-    labels: *kompose-labels-api
+    labels: *kompose-readiness-labels
 
   audio-disk-saver:
     image: ${IMAGE_REGISTRY_URL:?}/audio-disk-saver:${IMAGE_TAG:?}-${DISTRO:-debian}
@@ -225,7 +225,7 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
-    labels: *kompose-labels-api
+    labels: *kompose-readiness-labels
 
   hls-server:
     image: ${IMAGE_REGISTRY_URL:?}/hls-server:${IMAGE_TAG:?}-${DISTRO:-debian}
@@ -256,7 +256,7 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
-    labels: *kompose-labels-api
+    labels: *kompose-readiness-labels
 
   frontend:
     image: ${IMAGE_REGISTRY_URL:?}/frontend:${IMAGE_TAG}

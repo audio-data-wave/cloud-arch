@@ -3,9 +3,11 @@
 Template for the file structure of every Rust microservice in this repository. Files marked *(REST)* are mandatory
 only for services that expose a REST API.
 
+The rules behind this structure are in `CODING_STYLE.md`.
+
 ```text
 <service>/
-├── .dockerignore            # target/, docs/, scripts/, README-developer.md
+├── .dockerignore            # Contents: "14 Docker Ignore" in CODING_STYLE.md
 ├── Cargo.lock
 ├── Cargo.toml
 ├── Dockerfile.alpine        # From Dockerfile.template-rs.alpine
@@ -35,12 +37,6 @@ only for services that expose a REST API.
 
 Create `models/`, `routes/` and the files in `utils/` only when the service needs them.
 
-To create the symbolic link, run this from the `<service>/` folder:
-
-```sh
-ln -s ../scripts scripts
-```
-
 ## Liveness and readiness probes
 
 Mandatory for every service that exposes a REST API.
@@ -62,9 +58,10 @@ The port must open before step 4. Otherwise, the liveness probe fails while a de
 restarts a service that is only waiting.
 
 ```rust
-const ENV_VAR1 = ...;
-const ENV_VAR2 = ...;
-const ENV_VAR3 = ...;
+const APP_CONST: ...;
+
+const ENV_KAFKA_BROKER: &str = "KAFKA_BROKER";
+const ENV_REDIS_HOST: &str = "REDIS_HOST";
 
 fn get_env_var(key: &str) -> String {
     env::var(key)
@@ -327,34 +324,7 @@ mod tests {
 - Apply layers that the probes also need, such as CORS for the frontend, to `probe_router` and not to `build_router`.
 - If handlers use `ConnectInfo`, serve `probe_router(...).into_make_service_with_connect_info::<SocketAddr>()`.
 
-### Docker Compose
+### Docker Compose and Kubernetes
 
-```yaml
-healthcheck:
-  test: ["CMD", "/app/<service>", "healthcheck", "live"]
-  interval: 30s
-  timeout: 5s
-  retries: 3
-  start_period: 10s
-```
-
-Use `live`, not `ready`: `kompose` converts this `healthcheck` to the Kubernetes `livenessProbe`. With `ready`,
-Kubernetes would restart services that wait for a dependency.
-
-### Kubernetes
-
-```yaml
-livenessProbe:
-  exec:
-    command: ["/app/<service>", "healthcheck", "live"]
-  initialDelaySeconds: 10
-  periodSeconds: 30
-  timeoutSeconds: 5
-  failureThreshold: 3
-readinessProbe:
-  exec:
-    command: ["/app/<service>", "healthcheck", "ready"]
-  periodSeconds: 5
-  timeoutSeconds: 5
-  failureThreshold: 3
-```
+Follow "12 Docker Compose" in `CODING_STYLE.md`. Do not write the Kubernetes probes by hand: `kompose` generates them
+from `docker-compose.server.yml`, as described in `docs/concepts/kompose-health-checks.md`.

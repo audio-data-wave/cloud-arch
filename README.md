@@ -106,3 +106,5 @@ fixes only some warnings and prints the rest.
 
 - `docker-compose.develop.yml` must never affect GHCR, even if a developer runs `docker compose push` by mistake.
 - `docker-compose.server.yml` is the source from which the Kubernetes manifests are derived.
+- Write health checks as described in "12 Docker Compose" in `CODING_STYLE.md`. Rust services use `healthcheck live`,
+  never `healthcheck ready`.
