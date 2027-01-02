@@ -1,3 +1,4 @@
+pub mod healthcheck;
 pub mod kafka_utils;
 
 use std::time::Duration;

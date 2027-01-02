@@ -1,9 +1,7 @@
-use std::{net::SocketAddr, sync::Arc};
+use std::{future::IntoFuture, net::SocketAddr, sync::Arc};
 
 use axum::{
-    Json, Router,
-    http::StatusCode,
-    response::IntoResponse,
+    Router,
     routing::{get, post},
 };
 use sea_orm::{ConnectionTrait, DatabaseConnection};
@@ -16,9 +14,14 @@ use utoipa_swagger_ui::{Config, SwaggerUi};
 pub mod dto;
 pub mod endpoints;
 pub mod models;
+pub mod routes;
 pub mod utils;
 
-use utils::db_utils::{PageSize, connect_db};
+use routes::health::{ApiSlot, probe_router};
+use utils::{
+    db_utils::{PageSize, connect_db},
+    healthcheck,
+};
 
 use endpoints::streamers::{
     create::{__path_create_streamer, create_streamer},
@@ -79,6 +82,11 @@ fn get_env_var(key: &str) -> String {
 
 #[tokio::main]
 async fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().map(String::as_str) == Some("healthcheck") {
+        std::process::exit(healthcheck::run(args.get(1).map(String::as_str), *API_PORT));
+    }
+
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env()
@@ -87,30 +95,55 @@ async fn main() {
         .init();
 
     let database_url = get_env_var(ENV_DATABASE_URL);
-    let db = connect_db(&database_url).await;
+
+    let api = ApiSlot::default();
+    let addr = SocketAddr::from(([0, 0, 0, 0], *API_PORT));
+    let listener = tokio::net::TcpListener::bind(addr).await.unwrap();
+    tracing::info!("Live: serving probes on {}", addr);
+
+    // A separate task, because a connection attempt can block the thread that runs `main`
+    let mut server = tokio::spawn(
+        axum::serve(listener, probe_router(api.clone()))
+            .with_graceful_shutdown(shutdown_signal())
+            .into_future(),
+    );
+
+    tokio::select! {
+        // The shutdown signal arrived while waiting for the dependencies
+        result = &mut server => {
+            result.expect("server task panicked").expect("server error");
+            return;
+        }
+        state = connect_dependencies(&database_url) => {
+            let _ = api.set(build_router(state));
+            tracing::info!("Ready: every dependency is connected");
+        }
+    }
+
+    server
+        .await
+        .expect("server task panicked")
+        .expect("server error");
+}
+
+/// Waits until every dependency answers and applies the migrations, then returns the state of the
+/// API handlers.
+async fn connect_dependencies(database_url: &str) -> AppState {
+    let db = connect_db(database_url).await;
 
     db.execute_unprepared(INIT_MIGRATION_SQL)
         .await
         .expect("failed to apply database migrations");
     info!("database migrations applied");
 
-    let state = AppState { db: Arc::new(db) };
-    let app = build_router(state);
-
-    let addr = SocketAddr::from(([0, 0, 0, 0], *API_PORT));
-    let listener = tokio::net::TcpListener::bind(addr).await.unwrap();
-    tracing::info!("Webserver running on {}", addr);
-
-    axum::serve(listener, app)
-        .with_graceful_shutdown(shutdown_signal())
-        .await
-        .expect("server error");
+    AppState { db: Arc::new(db) }
 }
 
 #[derive(OpenApi)]
 #[openapi(
     paths(
-        health_check,
+        routes::health::health_live,
+        routes::health::health_ready,
         create_streamer,
         list_streamers,
         get_streamer,
@@ -136,7 +169,6 @@ fn build_router(state: AppState) -> Router {
                 .url("/api-doc/openapi.json", ApiDoc::openapi())
                 .config(swagger_config),
         )
-        .route("/health/check", get(health_check))
         .route("/streamers", post(create_streamer).get(list_streamers))
         .route(
             "/streamers/{id}",
@@ -145,24 +177,6 @@ fn build_router(state: AppState) -> Router {
                 .delete(delete_streamer),
         )
         .with_state(state)
-}
-
-#[utoipa::path(
-    get,
-    path = "/health/check",
-    responses(
-        (status = OK, body = MsgResponse, description = "Service is healthy")
-    ),
-    tag = "Health",
-    summary = "Health check",
-)]
-async fn health_check() -> impl IntoResponse {
-    (
-        StatusCode::OK,
-        Json(MsgResponse {
-            msg: "Server is up and running".into(),
-        }),
-    )
 }
 
 async fn shutdown_signal() {

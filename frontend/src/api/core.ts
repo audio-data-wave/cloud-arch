@@ -14,5 +14,5 @@ export const coreApi = {
   listStreams: async (signal?: AbortSignal): Promise<StreamInfo[]> =>
     (await getJson<Paginated<StreamInfo>>(`${API_BASE}/streamers?page=1&page_size=${MAX_PAGE_SIZE}`, signal)).items,
 
-  health: (signal?: AbortSignal) => getText(`${API_BASE}/health/check`, signal),
+  health: (signal?: AbortSignal) => getText(`${API_BASE}/health/live`, signal),
 };

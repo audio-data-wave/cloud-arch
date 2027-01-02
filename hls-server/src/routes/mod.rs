@@ -17,10 +17,9 @@ pub struct AppState {
     pub max_dvr_range_secs: i64,
 }
 
-/// Builds the HTTP route tree for health checks and HLS playback endpoints.
+/// Builds the HTTP route tree for the HLS playback endpoints. `health::probe_router` serves the probes.
 pub fn router() -> Router<Arc<AppState>> {
     Router::new()
-        .route("/health/check", get(health::health_check))
         .route(
             "/streams/{stream_id}/live.m3u8",
             get(streams::get_live_playlist),

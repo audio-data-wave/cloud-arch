@@ -32,8 +32,8 @@ configMapGenerator:
   - name: frontend-config
     namespace: iot-platform
     literals:
-      - HLS_UPSTREAM=http://hls-server.iot-platform.svc.cluster.local:4005
-      - CORE_UPSTREAM=http://core-backend.iot-platform.svc.cluster.local:4004
+      - HLS_UPSTREAM=http://hls-server.iot-platform.svc.cluster.local:8080
+      - CORE_UPSTREAM=http://core-backend.iot-platform.svc.cluster.local:8080
 patches:
   - target:
       kind: Deployment

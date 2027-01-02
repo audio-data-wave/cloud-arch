@@ -18,8 +18,8 @@ RUN addgroup -g 10001 app && \
 # Upstream defaults are for Docker Compose; Kubernetes overrides them (k8/kustomization.yaml)
 ENV NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 \
     NGINX_ENVSUBST_FILTER="^(NGINX_LOCAL_RESOLVERS|HLS_UPSTREAM|CORE_UPSTREAM)$" \
-    HLS_UPSTREAM=http://hls-server:4005 \
-    CORE_UPSTREAM=http://core-backend:4004
+    HLS_UPSTREAM=http://hls-server:8080 \
+    CORE_UPSTREAM=http://core-backend:8080
 COPY nginx.template.conf /etc/nginx/templates/default.conf.template
 COPY --from=build /app/dist /usr/share/nginx/html
 

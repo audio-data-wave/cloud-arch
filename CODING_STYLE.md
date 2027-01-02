@@ -9,6 +9,9 @@ This document defines the coding standards, conventions, and best practices to k
 codebase clean, consistent, and easy to maintain. It applies to all contributors, including human
 developers and AI coding agents.
 
+This file holds the rules. `rust-service-structure.template.md` holds the file structure and the startup and
+health probe code of a Rust service. Each fact lives in one of the two, and the other links to it.
+
 ## 02 General Principles
 
 - Write clean, readable, and self-explanatory code
@@ -70,37 +73,7 @@ developers and AI coding agents.
 - [ ] Define environment variable keys as `ENV_*` constants in `main.rs` right after `mod` and
       `use` sections, placed immediately after application constants
 
-```rust
-const APP_CONST: ...;
-
-const ENV_KAFKA_BROKER: &str = "KAFKA_BROKER";
-const ENV_KAFKA_AUDIO_LIVESTREAMS_TOPIC: &str = "KAFKA_AUDIO_LIVESTREAMS_TOPIC";
-
-const ENV_REDIS_HOST: &str = "REDIS_HOST";
-const ENV_REDIS_PORT: &str = "REDIS_PORT";
-const ENV_REDIS_PASSWORD: &str = "REDIS_PASSWORD";
-const ENV_REDIS_DB: &str = "REDIS_DB";
-
-fn get_env_var(key: &str) -> String {
-    env::var(key)
-        .expect(&format!("{} environment variable is not set", key))
-}
-
-#[tokio::main]
-async fn main() {
-    tracing_subscriber::fmt()
-        .with_env_filter(
-            tracing_subscriber::EnvFilter::from_default_env()
-                .add_directive(tracing::Level::INFO.into()),
-        )
-        .init();
-
-    let core_db_url = get_env_var(ENV_CORE_DB_URL);
-    let core_db: DatabaseConnection = connect_db(&core_db_url).await;
-
-    ...
-}
-```
+Copy the code from "Startup order" in `rust-service-structure.template.md`.
 
 ## 08 Endpoint Handlers & OpenAPI
 
@@ -280,21 +253,35 @@ Reconnecting does not repeat the operation that failed, so each caller must stil
 - [ ] Define a `healthcheck` for every service, where possible
 - [ ] Prefer `test: ["CMD", "sh", "-c", "<command>"]` over `test: ["CMD-SHELL", "<command>"]`
 
-Both forms behave the same in Docker for Linux images that use the default shell, but not after
-converting the file to Kubernetes manifests. `kompose` (checked with 1.31.2) drops the `CMD-SHELL`
-keyword and writes the whole command as a single `exec` item. Kubernetes does not run `exec` probes
-in a shell, so it looks for an executable with that entire string as its name. The liveness probe
-always fails and the container is restarted repeatedly. With an explicit `sh -c`, the shell is part
-of the command and survives the conversion.
+The `CMD-SHELL` form breaks when `kompose` converts it. See `docs/concepts/kompose-health-checks.md`.
 
 ```yaml
 # Avoid
 healthcheck:
-  test: ["CMD-SHELL", "curl -f http://localhost:$${API_PORT}/health/check || exit 1"]
+  test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER"]
 
 # Prefer
 healthcheck:
-  test: ["CMD", "sh", "-c", "curl -f http://localhost:$${API_PORT}/health/check || exit 1"]
+  test: ["CMD", "sh", "-c", "pg_isready -U $$POSTGRES_USER"]
+```
+
+### Rust services
+
+- [ ] Run the `healthcheck live` subcommand of the service binary. Do not use `sh`, `curl` or `wget`: the
+      distroless images do not contain them
+- [ ] **Never use `healthcheck ready` in a Compose `healthcheck`.** `kompose` always converts `healthcheck` to the
+      Kubernetes `livenessProbe`, so Kubernetes would restart a service that is only waiting for a dependency
+- [ ] In `docker-compose.server.yml`, define readiness only with the `kompose.service.healthcheck.readiness.*`
+      labels, by adding `labels: *kompose-readiness-labels`
+
+```yaml
+healthcheck:
+  test: ["CMD", "/app/<service>", "healthcheck", "live"]
+  interval: 30s
+  timeout: 5s
+  retries: 3
+  start_period: 10s
+labels: *kompose-readiness-labels   # Only in docker-compose.server.yml
 ```
 
 ## 14 Docker Ignore

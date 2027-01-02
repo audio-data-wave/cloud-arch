@@ -1,7 +1,9 @@
 # ADR-009: Publish a Debian and an Alpine image for each Rust service
 
 ## Status
-Accepted
+Accepted (the Debian base image `debian:trixie-slim` was later replaced with the distroless image
+`gcr.io/distroless/cc-debian13`. The liveness and readiness health checks are now a subcommand of each service binary,
+so the final image no longer needs `curl`)
 
 ## Date
 2026-12-29

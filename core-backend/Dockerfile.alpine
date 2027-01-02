@@ -47,16 +47,28 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     cp target/release/core-backend /app/core-backend
 
 
-# 5. RUNTIME (on musl)
-FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
+# 5. ROOTFS (distroless Alpine)
+# Alpine publishes no distroless image: install only the needed packages into an empty root file system
+FROM alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e AS rootfs
 
+# alpine-baselayout-data: /etc/passwd, /etc/group, /etc/nsswitch.conf
+# alpine-release: /etc/os-release, which vulnerability scanners need to identify the distro
+# ca-certificates-bundle: CA certificates, in a single file
 # Exact versions: Alpine deletes superseded packages, so a failure here means the pin needs an update
-RUN apk add --no-cache \
-    ca-certificates=20261020-r0 \
-    curl=8.24.0-r0
+RUN apk add --no-cache --initdb --root /rootfs \
+    --keys-dir /etc/apk/keys \
+    --repositories-file /etc/apk/repositories \
+    alpine-baselayout-data=3.8.0-r0 \
+    alpine-release=3.25.1-r0 \
+    ca-certificates-bundle=20261020-r0 && \
+    install -d -m 1777 /rootfs/tmp
 
-RUN addgroup -g 10001 app && \
-    adduser -D -H -u 10001 -G app -s /sbin/nologin app
+
+# 6. RUNTIME (distroless, on musl)
+# No shell, no package manager and no libc: the binary must be statically linked (Rust default on Alpine)
+FROM scratch
+
+COPY --from=rootfs /rootfs /
 
 WORKDIR /app
 
@@ -65,5 +77,5 @@ COPY --from=builder /app/core-backend .
 # Numeric UID: Kubernetes runAsNonRoot cannot verify a user name
 USER 10001:10001
 
-EXPOSE 4004
+EXPOSE 8080
 CMD ["./core-backend"]

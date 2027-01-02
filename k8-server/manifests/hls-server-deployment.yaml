@@ -3,6 +3,11 @@ kind: Deployment
 metadata:
   annotations:
     kompose.cmd: kompose convert -f docker-compose.server.yml -n iot-platform -o ./k8-server/manifests
+    kompose.service.healthcheck.readiness.http_get_path: /health/ready
+    kompose.service.healthcheck.readiness.http_get_port: "8080"
+    kompose.service.healthcheck.readiness.interval: 10s
+    kompose.service.healthcheck.readiness.retries: "3"
+    kompose.service.healthcheck.readiness.timeout: 5s
     kompose.version: 1.31.2 (a92241f79)
   creationTimestamp: null
   labels:
@@ -19,6 +24,11 @@ spec:
     metadata:
       annotations:
         kompose.cmd: kompose convert -f docker-compose.server.yml -n iot-platform -o ./k8-server/manifests
+        kompose.service.healthcheck.readiness.http_get_path: /health/ready
+        kompose.service.healthcheck.readiness.http_get_port: "8080"
+        kompose.service.healthcheck.readiness.interval: 10s
+        kompose.service.healthcheck.readiness.retries: "3"
+        kompose.service.healthcheck.readiness.timeout: 5s
         kompose.version: 1.31.2 (a92241f79)
       creationTimestamp: null
       labels:
@@ -29,8 +39,6 @@ spec:
     spec:
       containers:
         - env:
-            - name: API_PORT
-              value: "4005"
             - name: DATABASE_URL
               value: postgres://data_wave_admin:$(POSTGRES_PASSWORD)@postgres:5432/data_wave_db
             - name: LIVE_WINDOW_SEGMENTS
@@ -53,18 +61,25 @@ spec:
           livenessProbe:
             exec:
               command:
-                - sh
-                - -c
-                - curl -f http://localhost:${API_PORT}/health/check || exit 1
+                - /app/hls-server
+                - healthcheck
+                - live
             failureThreshold: 3
             initialDelaySeconds: 10
             periodSeconds: 30
             timeoutSeconds: 5
           name: hls-server
           ports:
-            - containerPort: 4005
+            - containerPort: 8080
               hostPort: 4005
               protocol: TCP
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /health/ready
+              port: 8080
+            periodSeconds: 10
+            timeoutSeconds: 5
           resources: {}
       restartPolicy: Always
 status: {}

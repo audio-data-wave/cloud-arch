@@ -17,7 +17,8 @@ Stateless HTTP/WebSocket ingest gateway for streamer audio chunks.
 
 ## Endpoints
 
-- `GET /health/check`: Returns `200 OK` (`ok`) for liveness/readiness probes.
+- `GET /health/live`: Liveness. Returns `200 OK` while the process answers HTTP.
+- `GET /health/ready`: Readiness. Returns `503` until every dependency is connected, then `200 OK`.
 - `GET /audio/ingest` (WebSocket upgrade, `WSS` via upstream TLS proxy): Accepts binary frames
   matching:
   `[streamer_id 16 B UUID][session_id 16 B UUID][session_start i64 LE][session_seq u64 LE][start_timestamp i64 LE][WebM bytes]`

@@ -25,6 +25,7 @@ dependencies = [
  "rdkafka",
  "serde",
  "tokio",
+ "tower",
  "tracing",
  "tracing-subscriber",
  "utoipa",

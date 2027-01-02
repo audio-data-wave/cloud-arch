@@ -26,11 +26,11 @@ the latest commit of each push to `develop`, except when the push changes only i
 
 Each Rust service is published in two variants:
 
-| Tag                           | Base image           | Status                               |
-|-------------------------------|----------------------|--------------------------------------|
-| `<rust-service>:<sha>-debian` | `debian:trixie-slim` | Stable                               |
-| `<rust-service>:<sha>`        | `debian:trixie-slim` | Stable, same image as `<sha>-debian` |
-| `<rust-service>:<sha>-alpine` | `alpine`             | In testing                           |
+| Tag                           | Base image                            | Status                               |
+|-------------------------------|---------------------------------------|--------------------------------------|
+| `<rust-service>:<sha>-debian` | `distroless/cc-debian13`              | Stable                               |
+| `<rust-service>:<sha>`        | `distroless/cc-debian13`              | Stable, same image as `<sha>-debian` |
+| `<rust-service>:<sha>-alpine` | `scratch`, with minimal Alpine files  | In testing                           |
 
 `frontend` has a single variant, tagged `<sha>`.
 
@@ -106,3 +106,5 @@ fixes only some warnings and prints the rest.
 
 - `docker-compose.develop.yml` must never affect GHCR, even if a developer runs `docker compose push` by mistake.
 - `docker-compose.server.yml` is the source from which the Kubernetes manifests are derived.
+- Write health checks as described in "12 Docker Compose" in `CODING_STYLE.md`. Rust services use `healthcheck live`,
+  never `healthcheck ready`.

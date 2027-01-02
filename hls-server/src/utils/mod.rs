@@ -1,4 +1,5 @@
 pub mod db_utils;
+pub mod healthcheck;
 pub mod playlist;
 pub mod s3_utils;
 

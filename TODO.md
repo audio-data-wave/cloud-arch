@@ -50,7 +50,7 @@ allows.
 - [x] PersistentVolumeClaim for data to keep
 - [ ] Resource requests and limits
 - [ ] Security context
-- [ ] Readiness and liveness probes where relevant
+- [x] Readiness and liveness probes where relevant
 - [ ] At least 2 replicas for one stateless component
 - [ ] Rolling update strategy
 - [ ] Rollback to a previous version

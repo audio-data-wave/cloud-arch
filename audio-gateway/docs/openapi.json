@@ -24,16 +24,47 @@
         }
       }
     },
-    "/health/check": {
+    "/health/live": {
       "get": {
         "tags": [
           "Health"
         ],
-        "summary": "Health check",
-        "operationId": "health_check",
+        "summary": "Liveness probe",
+        "operationId": "health_live",
         "responses": {
           "200": {
-            "description": "Service is healthy",
+            "description": "The process answers HTTP requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MsgResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Readiness probe",
+        "operationId": "health_ready",
+        "responses": {
+          "200": {
+            "description": "The service can handle requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MsgResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The service is still connecting to its dependencies",
             "content": {
               "application/json": {
                 "schema": {

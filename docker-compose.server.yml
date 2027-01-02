@@ -1,3 +1,9 @@
+x-kompose-readiness-labels: &kompose-readiness-labels
+  kompose.service.healthcheck.readiness.http_get_path: /health/ready
+  kompose.service.healthcheck.readiness.http_get_port: 8080
+  kompose.service.healthcheck.readiness.interval: 10s
+  kompose.service.healthcheck.readiness.timeout: 5s
+  kompose.service.healthcheck.readiness.retries: 3
 
 services:
   postgres:
@@ -150,20 +156,20 @@ services:
       kafka:
         condition: service_healthy
     ports:
-      - "4003:4003"
+      - "4003:8080"
     environment:
-      API_PORT: 4003
       KAFKA_BROKERS: kafka:9092
       KAFKA_TOPIC: audio-streams
       RUST_LOG: audio_gateway=info
     networks:
       - kafka-net
     healthcheck:
-      test: ["CMD", "sh", "-c", "curl -f http://localhost:$${API_PORT}/health/check || exit 1"]
+      test: ["CMD", "/app/audio-gateway", "healthcheck", "live"]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 10s
+    labels: *kompose-readiness-labels
 
   core-backend:
     image: ${IMAGE_REGISTRY_URL:?}/core-backend:${IMAGE_TAG:?}-${DISTRO:-debian}
@@ -171,20 +177,20 @@ services:
       postgres:
         condition: service_healthy
     ports:
-      - "4004:4004"
+      - "4004:8080"
     environment:
-      API_PORT: 4004
       DATABASE_URL: postgres://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}
       RUST_LOG: core_backend=info
     networks:
       - db-net
       - web-net
     healthcheck:
-      test: ["CMD", "sh", "-c", "curl -f http://localhost:$${API_PORT}/health/check || exit 1"]
+      test: ["CMD", "/app/core-backend", "healthcheck", "live"]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 10s
+    labels: *kompose-readiness-labels
 
   audio-disk-saver:
     image: ${IMAGE_REGISTRY_URL:?}/audio-disk-saver:${IMAGE_TAG:?}-${DISTRO:-debian}
@@ -198,7 +204,6 @@ services:
       rustfs:
         condition: service_healthy
     environment:
-      API_PORT: 8080
       KAFKA_BROKERS: kafka:9092
       KAFKA_TOPIC: audio-streams
       KAFKA_GROUP_ID: audio-disk-saver
@@ -215,11 +220,12 @@ services:
       - db-net
       - s3-net
     healthcheck:
-      test: ["CMD", "sh", "-c", "curl -f http://localhost:$${API_PORT}/health/check || exit 1"]
+      test: ["CMD", "/app/audio-disk-saver", "healthcheck", "live"]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 10s
+    labels: *kompose-readiness-labels
 
   hls-server:
     image: ${IMAGE_REGISTRY_URL:?}/hls-server:${IMAGE_TAG:?}-${DISTRO:-debian}
@@ -229,9 +235,8 @@ services:
       rustfs:
         condition: service_healthy
     ports:
-      - "4005:4005"
+      - "4005:8080"
     environment:
-      API_PORT: 4005
       DATABASE_URL: postgres://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}
       S3_ENDPOINT: http://rustfs:9000
       S3_BUCKET: real-time-streams
@@ -246,11 +251,12 @@ services:
       - s3-net
       - web-net
     healthcheck:
-      test: ["CMD", "sh", "-c", "curl -f http://localhost:$${API_PORT}/health/check || exit 1"]
+      test: ["CMD", "/app/hls-server", "healthcheck", "live"]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 10s
+    labels: *kompose-readiness-labels
 
   frontend:
     image: ${IMAGE_REGISTRY_URL:?}/frontend:${IMAGE_TAG}

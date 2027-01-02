@@ -57,7 +57,8 @@ objects and rows cleanly.
 
 ## Endpoints
 
-- `GET /health/check`: Returns `200 OK` (`ok`) for container liveness/readiness probes.
+- `GET /health/live`: Liveness. Returns `200 OK` while the process answers HTTP.
+- `GET /health/ready`: Readiness. Returns `503` until every dependency is connected, then `200 OK`.
 
 ## Configuration
 

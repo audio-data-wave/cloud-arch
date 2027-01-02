@@ -237,7 +237,7 @@ at the cursor.
 ### 07.7 Sidebar
 
 Brand, navigation (one item, "Live streams", with a red live-count pill), and a **Services** panel showing
-`hls-server` and `core-backend` health (`/health/check`, every 30 s) as up/down badges.
+`hls-server` and `core-backend` health (`/health/live`, every 30 s) as up/down badges.
 
 ## 08 Data Contracts the UI Depends On
 
@@ -250,7 +250,7 @@ All requests are same-origin; nginx (Docker) or the Vite proxy (dev) strips the 
 | Live playback | `GET /hls/streams/{id}/live.m3u8` | Implemented |
 | DVR playback | `GET /hls/streams/{id}/dvr.m3u8?from&to` (≤ 24 h) | Implemented |
 | Media | `GET /hls/streams/{id}/init-<ts>.mp4`, `<ts>.m4s` | Implemented |
-| Service health | `GET /hls/health/check`, `GET /api/health/check` | Implemented |
+| Service health | `GET /hls/health/live`, `GET /api/health/live` | Implemented |
 
 RMS is not part of any backend contract (decision: frontend computes it, played audio only, until further notice).
 If a backend later adds an `rms` field to `/segments`, only `SegmentHistogram`'s `rmsOf` source changes; the

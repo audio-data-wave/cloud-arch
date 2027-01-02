@@ -9,7 +9,8 @@ use crate::routes::{
 #[derive(OpenApi)]
 #[openapi(
     paths(
-        health::health_check,
+        health::health_live,
+        health::health_ready,
         streams::get_live_playlist,
         streams::get_dvr_playlist,
         streams::list_stream_segments,
@@ -145,7 +146,8 @@ mod route_tests {
     fn openapi_spec_registers_all_routes() {
         let spec = ApiDoc::openapi();
         let json = spec.to_json().expect("OpenAPI spec should serialize");
-        assert!(json.contains("/health/check"));
+        assert!(json.contains("/health/live"));
+        assert!(json.contains("/health/ready"));
         assert!(json.contains("/streams/{stream_id}/live.m3u8"));
         assert!(json.contains("/streams/{stream_id}/dvr.m3u8"));
         assert!(json.contains("/streams/{stream_id}/segments"));

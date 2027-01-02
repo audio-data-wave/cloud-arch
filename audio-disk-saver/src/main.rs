@@ -1,6 +1,7 @@
 mod models;
 mod packet;
 mod remux;
+mod routes;
 mod storage;
 mod utils;
 mod window;
@@ -8,15 +9,16 @@ mod window;
 use std::{
     collections::{HashMap, HashSet},
     net::SocketAddr,
+    sync::atomic::Ordering,
     time::{Duration, Instant},
 };
 
-use axum::{Router, http::StatusCode, response::IntoResponse, routing::get};
 use rdkafka::{
     Message, TopicPartitionList,
     config::ClientConfig,
     consumer::{CommitMode, Consumer, StreamConsumer},
 };
+use sea_orm::DatabaseConnection;
 use std::sync::LazyLock;
 use tracing::{error, info, warn};
 use uuid::Uuid;
@@ -26,8 +28,12 @@ use crate::{
     remux::{
         OpusPacket, build_init_segment, build_media_segment, demux_webm_opus, total_duration_ms,
     },
+    routes::health::{ReadyFlag, probe_router},
     storage::{S3Store, SegmentIndex, StreamSeqState},
-    utils::{db_utils::connect_db, kafka_utils::connect_kafka_consumer, s3_utils::connect_s3},
+    utils::{
+        db_utils::connect_db, healthcheck, kafka_utils::connect_kafka_consumer,
+        s3_utils::connect_s3,
+    },
     window::{ClosedWindow, WindowManager},
 };
 
@@ -236,6 +242,11 @@ impl PipelineState {
 
 #[tokio::main]
 async fn main() {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.first().map(String::as_str) == Some("healthcheck") {
+        std::process::exit(healthcheck::run(args.get(1).map(String::as_str), *API_PORT));
+    }
+
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env()
@@ -245,35 +256,29 @@ async fn main() {
 
     let cfg = Config::from_env();
 
-    let db = connect_db(&cfg.database_url).await;
-    let s3 = S3Store::new(
-        &cfg.s3_endpoint,
-        cfg.s3_bucket.clone(),
-        &cfg.s3_access_key,
-        &cfg.s3_secret_key,
-        &cfg.s3_region,
-    );
-    connect_s3(&s3).await;
-
-    let mut consumer_config = ClientConfig::new();
-    consumer_config
-        .set("group.id", &cfg.kafka_group_id)
-        .set("enable.auto.commit", "false")
-        .set("auto.offset.reset", "earliest");
-    let consumer = connect_kafka_consumer(&cfg.kafka_brokers, consumer_config).await;
-    consumer
-        .subscribe(&[&cfg.kafka_topic])
-        .expect("failed to subscribe to Kafka topic");
-
-    let app = Router::new().route("/health/check", get(health_check));
+    let ready = ReadyFlag::default();
     let addr = SocketAddr::from(([0, 0, 0, 0], *API_PORT));
     let listener = tokio::net::TcpListener::bind(addr).await.unwrap();
-    tracing::info!("Webserver running on {}", addr);
+    tracing::info!("Live: serving probes on {}", addr);
+
+    // No graceful shutdown here: the probes must keep answering while `main` flushes open windows
+    let app = probe_router(ready.clone());
     tokio::spawn(async move {
         if let Err(err) = axum::serve(listener, app).await {
-            error!(%err, "health-check server error");
+            error!(%err, "probe server error");
         }
     });
+
+    let shutdown = shutdown_signal();
+    tokio::pin!(shutdown);
+
+    let Dependencies { db, s3, consumer } = tokio::select! {
+        // Nothing was consumed yet, so there is nothing to flush
+        _ = &mut shutdown => return,
+        dependencies = connect_dependencies(&cfg) => dependencies,
+    };
+    ready.store(true, Ordering::Relaxed);
+    tracing::info!("Ready: every dependency is connected");
 
     info!(
         kafka_brokers = %cfg.kafka_brokers,
@@ -293,8 +298,6 @@ async fn main() {
     };
 
     let mut idle_tick = tokio::time::interval(IDLE_TICK_INTERVAL);
-    let shutdown = shutdown_signal();
-    tokio::pin!(shutdown);
 
     loop {
         tokio::select! {
@@ -360,8 +363,35 @@ async fn main() {
     }
 }
 
-async fn health_check() -> impl IntoResponse {
-    (StatusCode::OK, "ok")
+struct Dependencies {
+    db: DatabaseConnection,
+    s3: S3Store,
+    consumer: StreamConsumer,
+}
+
+/// Waits until every dependency answers, then subscribes to the Kafka topic.
+async fn connect_dependencies(cfg: &Config) -> Dependencies {
+    let db = connect_db(&cfg.database_url).await;
+    let s3 = S3Store::new(
+        &cfg.s3_endpoint,
+        cfg.s3_bucket.clone(),
+        &cfg.s3_access_key,
+        &cfg.s3_secret_key,
+        &cfg.s3_region,
+    );
+    connect_s3(&s3).await;
+
+    let mut consumer_config = ClientConfig::new();
+    consumer_config
+        .set("group.id", &cfg.kafka_group_id)
+        .set("enable.auto.commit", "false")
+        .set("auto.offset.reset", "earliest");
+    let consumer = connect_kafka_consumer(&cfg.kafka_brokers, consumer_config).await;
+    consumer
+        .subscribe(&[&cfg.kafka_topic])
+        .expect("failed to subscribe to Kafka topic");
+
+    Dependencies { db, s3, consumer }
 }
 
 async fn shutdown_signal() {
