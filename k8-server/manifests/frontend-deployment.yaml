@@ -26,7 +26,7 @@ spec:
         io.kompose.service: frontend
     spec:
       containers:
-        - image: ghcr.io/audio-data-wave/cloud-arch/frontend:a660d9ab51d585d9d11612e78839f80b0a64c468
+        - image: ghcr.io/audio-data-wave/cloud-arch/frontend:9fb64f1d4638b60e550a7538c31521a45c03c7eb
           livenessProbe:
             exec:
               command:
