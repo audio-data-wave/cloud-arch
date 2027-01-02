@@ -70,5 +70,5 @@ COPY --from=builder /app/audio-gateway .
 # Numeric UID: Kubernetes runAsNonRoot cannot verify a user name
 USER 10001:10001
 
-EXPOSE 4003
+EXPOSE 8080
 CMD ["./audio-gateway"]

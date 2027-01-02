@@ -1,3 +1,9 @@
+x-kompose-labels-api: &kompose-labels-api
+  kompose.service.healthcheck.readiness.http_get_path: /health/ready
+  kompose.service.healthcheck.readiness.http_get_port: 8080
+  kompose.service.healthcheck.readiness.interval: 10s
+  kompose.service.healthcheck.readiness.timeout: 5s
+  kompose.service.healthcheck.readiness.retries: 3
 
 services:
   postgres:
@@ -150,9 +156,8 @@ services:
       kafka:
         condition: service_healthy
     ports:
-      - "4003:4003"
+      - "4003:8080"
     environment:
-      API_PORT: 4003
       KAFKA_BROKERS: kafka:9092
       KAFKA_TOPIC: audio-streams
       RUST_LOG: audio_gateway=info
@@ -164,6 +169,7 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+    labels: *kompose-labels-api
 
   core-backend:
     image: ${IMAGE_REGISTRY_URL:?}/core-backend:${IMAGE_TAG:?}-${DISTRO:-debian}
@@ -171,9 +177,8 @@ services:
       postgres:
         condition: service_healthy
     ports:
-      - "4004:4004"
+      - "4004:8080"
     environment:
-      API_PORT: 4004
       DATABASE_URL: postgres://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}
       RUST_LOG: core_backend=info
     networks:
@@ -185,6 +190,7 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+    labels: *kompose-labels-api
 
   audio-disk-saver:
     image: ${IMAGE_REGISTRY_URL:?}/audio-disk-saver:${IMAGE_TAG:?}-${DISTRO:-debian}
@@ -198,7 +204,6 @@ services:
       rustfs:
         condition: service_healthy
     environment:
-      API_PORT: 8080
       KAFKA_BROKERS: kafka:9092
       KAFKA_TOPIC: audio-streams
       KAFKA_GROUP_ID: audio-disk-saver
@@ -220,6 +225,7 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+    labels: *kompose-labels-api
 
   hls-server:
     image: ${IMAGE_REGISTRY_URL:?}/hls-server:${IMAGE_TAG:?}-${DISTRO:-debian}
@@ -229,9 +235,8 @@ services:
       rustfs:
         condition: service_healthy
     ports:
-      - "4005:4005"
+      - "4005:8080"
     environment:
-      API_PORT: 4005
       DATABASE_URL: postgres://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}
       S3_ENDPOINT: http://rustfs:9000
       S3_BUCKET: real-time-streams
@@ -251,6 +256,7 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+    labels: *kompose-labels-api
 
   frontend:
     image: ${IMAGE_REGISTRY_URL:?}/frontend:${IMAGE_TAG}

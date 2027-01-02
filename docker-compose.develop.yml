@@ -149,9 +149,8 @@ services:
       kafka:
         condition: service_healthy
     ports:
-      - "4003:4003"
+      - "4003:8080"
     environment:
-      API_PORT: 4003
       KAFKA_BROKERS: kafka:9092
       KAFKA_TOPIC: audio-streams
       RUST_LOG: audio_gateway=info
@@ -176,9 +175,8 @@ services:
       postgres:
         condition: service_healthy
     ports:
-      - "4004:4004"
+      - "4004:8080"
     environment:
-      API_PORT: 4004
       DATABASE_URL: postgres://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}
       RUST_LOG: core_backend=info
     networks:
@@ -207,7 +205,6 @@ services:
       rustfs:
         condition: service_healthy
     environment:
-      API_PORT: 8080
       KAFKA_BROKERS: kafka:9092
       KAFKA_TOPIC: audio-streams
       KAFKA_GROUP_ID: audio-disk-saver
@@ -244,9 +241,8 @@ services:
       rustfs:
         condition: service_healthy
     ports:
-      - "4005:4005"
+      - "4005:8080"
     environment:
-      API_PORT: 4005
       DATABASE_URL: postgres://${POSTGRES_USER:?}:${POSTGRES_PASSWORD:?}@postgres:5432/${POSTGRES_DB:?}
       S3_ENDPOINT: http://rustfs:9000
       S3_BUCKET: real-time-streams

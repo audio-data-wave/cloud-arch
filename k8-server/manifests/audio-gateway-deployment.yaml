@@ -3,6 +3,11 @@ kind: Deployment
 metadata:
   annotations:
     kompose.cmd: kompose convert -f docker-compose.server.yml -n iot-platform -o ./k8-server/manifests
+    kompose.service.healthcheck.readiness.http_get_path: /health/ready
+    kompose.service.healthcheck.readiness.http_get_port: "8080"
+    kompose.service.healthcheck.readiness.interval: 10s
+    kompose.service.healthcheck.readiness.retries: "3"
+    kompose.service.healthcheck.readiness.timeout: 5s
     kompose.version: 1.31.2 (a92241f79)
   creationTimestamp: null
   labels:
@@ -19,6 +24,11 @@ spec:
     metadata:
       annotations:
         kompose.cmd: kompose convert -f docker-compose.server.yml -n iot-platform -o ./k8-server/manifests
+        kompose.service.healthcheck.readiness.http_get_path: /health/ready
+        kompose.service.healthcheck.readiness.http_get_port: "8080"
+        kompose.service.healthcheck.readiness.interval: 10s
+        kompose.service.healthcheck.readiness.retries: "3"
+        kompose.service.healthcheck.readiness.timeout: 5s
         kompose.version: 1.31.2 (a92241f79)
       creationTimestamp: null
       labels:
@@ -27,8 +37,6 @@ spec:
     spec:
       containers:
         - env:
-            - name: API_PORT
-              value: "4003"
             - name: KAFKA_BROKERS
               value: kafka:9092
             - name: KAFKA_TOPIC
@@ -48,9 +56,16 @@ spec:
             timeoutSeconds: 5
           name: audio-gateway
           ports:
-            - containerPort: 4003
+            - containerPort: 8080
               hostPort: 4003
               protocol: TCP
+          readinessProbe:
+            failureThreshold: 3
+            httpGet:
+              path: /health/ready
+              port: 8080
+            periodSeconds: 10
+            timeoutSeconds: 5
           resources: {}
       restartPolicy: Always
 status: {}
