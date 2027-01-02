@@ -39,20 +39,9 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
     cp target/release/hls-server /app/hls-server
 
 
-# 5. RUNTIME (on glibc)
-FROM debian:trixie-20261218-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
-
-# Debian snapshot archive: package versions are frozen at the date recorded in the base image
-RUN sed -i -e '/^URIs:/d' -e 's|^# http://snapshot|URIs: http://snapshot|' \
-        /etc/apt/sources.list.d/debian.sources && \
-    apt-get -o Acquire::Check-Valid-Until=false update && \
-    apt-get install -y --no-install-recommends \
-    ca-certificates \
-    curl \
-    && rm -rf /var/lib/apt/lists/*
-
-RUN groupadd -g 10001 app && \
-    useradd -M -u 10001 -g app -s /usr/sbin/nologin app
+# 5. RUNTIME (distroless, on glibc)
+# No shell and no package manager. Includes glibc, libgcc, libstdc++ and CA certificates
+FROM gcr.io/distroless/cc-debian13:nonroot@sha256:147226966a55b5d45e282d5c504872f2b0abcc2ef2a3a7eba44f8e175f872bdd
 
 WORKDIR /app
 
