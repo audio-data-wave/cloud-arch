@@ -26,11 +26,11 @@ the latest commit of each push to `develop`, except when the push changes only i
 
 Each Rust service is published in two variants:
 
-| Tag                           | Base image               | Status                               |
-|-------------------------------|--------------------------|--------------------------------------|
-| `<rust-service>:<sha>-debian` | `distroless/cc-debian13` | Stable                               |
-| `<rust-service>:<sha>`        | `distroless/cc-debian13` | Stable, same image as `<sha>-debian` |
-| `<rust-service>:<sha>-alpine` | `alpine`                 | In testing                           |
+| Tag                           | Base image                            | Status                               |
+|-------------------------------|---------------------------------------|--------------------------------------|
+| `<rust-service>:<sha>-debian` | `distroless/cc-debian13`              | Stable                               |
+| `<rust-service>:<sha>`        | `distroless/cc-debian13`              | Stable, same image as `<sha>-debian` |
+| `<rust-service>:<sha>-alpine` | `scratch`, with minimal Alpine files  | In testing                           |
 
 `frontend` has a single variant, tagged `<sha>`.
 
